@@ -17,7 +17,7 @@ def test_spots_first_page(client):
     body = client.get("/spots").json()
     assert body["size"] == 20
     assert len(body["items"]) == 20
-    assert body["total"] == 68
+    assert body["total"] == 79
     assert body["next_cursor"] == body["items"][-1]["id"]  # 커서 = 마지막으로 준 줄의 번호
     first = body["items"][0]
     assert set(first) == {"id", "title", "category", "area", "address", "lat", "lng", "image_url", "image_credit", "image_source_url", "overview", "one_liner", "theme_tags", "indoor"}
@@ -37,17 +37,20 @@ def walk(client, url, **params):
 
 def test_spots_cursor_walks_to_the_end(client):
     pages = walk(client, "/spots", size=20)
-    assert [len(p["items"]) for p in pages] == [20, 20, 20, 8]
+    assert [len(p["items"]) for p in pages] == [20, 20, 20, 19]
     ids = [s["id"] for p in pages for s in p["items"]]
-    assert ids == sorted(set(ids)) and len(ids) == 68       # 겹치지도 빠지지도 않음
-    assert pages[0]["total"] == 68
+    assert ids == sorted(set(ids)) and len(ids) == 79       # 겹치지도 빠지지도 않음
+    assert pages[0]["total"] == 79
     assert all(p["total"] is None for p in pages[1:])        # 전체 개수는 첫 묶음에서만
 
 
 def test_spots_exact_multiple_has_no_empty_last_page(client):
-    """딱 나누어떨어질 때 빈 묶음을 한 번 더 받지 않아야 합니다. (하나 더 가져와 보는 이유)"""
-    pages = walk(client, "/spots", size=34)
-    assert [len(p["items"]) for p in pages] == [34, 34]
+    """크기로 딱 나누어떨어질 때 빈 묶음을 한 번 더 받지 않아야 합니다. (하나 더 가져와 보는 이유)
+    샘플 개수가 소수여도 되도록, 한 개씩(전체가 1의 배수) 받아 마지막까지 빈 묶음이 끼지 않음을 봅니다."""
+    pages = walk(client, "/spots", size=1)
+    total = client.get("/spots", params={"size": 1}).json()["total"]
+    assert all(len(p["items"]) == 1 for p in pages)   # 빈 묶음이 끼지 않음
+    assert len(pages) == total                         # 묶음 수 = 전체 개수(뒤에 빈 묶음 없음)
 
 
 def test_spots_cursor_keeps_filters(client):
@@ -67,7 +70,7 @@ def test_spots_cursor_survives_a_row_removed_in_between(client, repo):
 def test_hidden_spot_is_not_shown(client, repo):
     repo.spots[0]["hidden"] = True
     assert client.get("/spots/1").status_code == 404
-    assert client.get("/spots").json()["total"] == 67
+    assert client.get("/spots").json()["total"] == 78
 
 
 def test_spots_filters(client):

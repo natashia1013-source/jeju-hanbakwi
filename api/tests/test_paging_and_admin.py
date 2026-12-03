@@ -107,7 +107,7 @@ def test_admin_routes_refuse_ordinary_user(client, login, repo):
     for method, url, body in ADMIN_ROUTES:
         assert client.request(method, url, json=body).status_code == 403, url
     assert repo.spots[0]["hidden"] is False and repo.is_suspended(BOB.id) is False
-    assert len(repo.spots) == 68
+    assert len(repo.spots) == 79
 
 
 def test_me_tells_admin(client, login):
@@ -173,8 +173,8 @@ def test_admin_hides_and_shows_spot(client, login, repo):
     assert client.patch("/admin/spots/1", json={"hidden": True}).json()["hidden"] is True
 
     assert client.get("/spots/1").status_code == 404                # 일반 화면에서는 사라짐
-    assert client.get("/spots").json()["total"] == 67
-    assert client.get("/admin/spots").json()["total"] == 68         # 관리자 목록에는 남음
+    assert client.get("/spots").json()["total"] == 78
+    assert client.get("/admin/spots").json()["total"] == 79         # 관리자 목록에는 남음
     only_hidden = client.get("/admin/spots", params={"hidden": "true"}).json()
     assert [s["id"] for s in only_hidden["items"]] == [1]
 

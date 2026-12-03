@@ -60,7 +60,7 @@ def test_places_are_hidden_from_the_default_list():
     """분류를 고르지 않은 목록(홈 추천 · 탐색 · AI 일정의 후보)에는 편의 시설이 섞이지 않는다."""
     repo = _repo_with_places()
     items, total = repo.list_spots(size=50)
-    assert total == 68 and all(item["category"] in CATEGORIES for item in items)
+    assert total == 79 and all(item["category"] in CATEGORIES for item in items)
 
 
 def test_places_show_when_the_category_is_chosen():
@@ -77,7 +77,7 @@ def test_meta_lists_place_categories(client):
 
 def test_spots_api_serves_places_by_category(client, repo):
     repo.upsert_spots(to_place_rows([RAW]))
-    assert client.get("/spots").json()["total"] == 68
+    assert client.get("/spots").json()["total"] == 79
     body = client.get("/spots", params={"category": "약국"}).json()
     assert body["total"] == 1 and body["items"][0]["image_url"].endswith("/photos/places/pharmacy.jpg")
 

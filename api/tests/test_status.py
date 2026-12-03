@@ -7,7 +7,7 @@ def test_status_reports_what_is_connected(client, monkeypatch):
     monkeypatch.setattr(settings, "gemini_api_key", "test-key")
     body = client.get("/status").json()
     assert body["database"] == "ok"
-    assert body["spots"] == 68
+    assert body["spots"] == 79
     assert body["ai"] == "ai"
     assert body["login"] == "off"  # 테스트에서는 Supabase 주소가 비어 있음
     assert body["photos"] == 55

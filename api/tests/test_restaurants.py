@@ -87,7 +87,7 @@ def repo_with_foods():
 def test_restaurants_stay_out_of_the_default_list():
     repo = repo_with_foods()
     items, total = repo.list_spots(size=500)
-    assert total == 68                                               # 샘플 여행지 수 그대로
+    assert total == 79                                               # 샘플 여행지 수 그대로
     assert not [item for item in items if item["category"] in FOOD_CATEGORIES]
 
 

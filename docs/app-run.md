@@ -25,7 +25,7 @@ cd api
 uvicorn main:app --reload
 ```
 
-브라우저에서 `http://localhost:8000/status` 를 열어 `"database":"ok"` 와 `"spots":68` 같은 글자가 보이면 됩니다.
+브라우저에서 `http://localhost:8000/status` 를 열어 `"database":"ok"` 와 `"spots":79` 같은 글자가 보이면 됩니다.
 (로컬 DB 를 쓰는 날은 그 전에 Docker 로 DB 를 켭니다 — [시작하는 방법](start.md#매일-다시-켜는-순서))
 
 ## 1. 처음 한 번 — 앱 설정 파일
