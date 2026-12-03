@@ -5,6 +5,8 @@ import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
 import 'package:jeju_hanbakwi/screens/explore_screen.dart';
 
+import 'package:jeju_hanbakwi/screens/myth/myth_screen.dart';
+
 import 'support.dart';
 
 /// 좁은 폰 화면(하단 탭 레이아웃)으로 앱을 띄웁니다.
@@ -68,23 +70,6 @@ void main() {
     expect(find.text('더 보기'), findsOneWidget);
   });
 
-  testWidgets('신화 여행: 탐색 탭에서 코스 지도와 칩이 보이고, 코스를 고르면 합계가 나온다', (tester) async {
-    final api = FakeApi(spots: sampleSpots(1));
-    await pumpApp(tester, api);
-
-    await tester.tap(find.text('탐색'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('신화 여행 코스'), findsOneWidget);
-    expect(find.widgetWithText(ChoiceChip, '전체'), findsOneWidget);
-
-    // 패키지 칩(테마)을 누르면 코스 패널의 이동 합계가 보인다.
-    await tester.tap(find.widgetWithText(ChoiceChip, '건국 신화'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('차로 합계'), findsOneWidget);
-    expect(find.text('탐라 건국 한 바퀴'), findsOneWidget);
-  });
-
   testWidgets('탐색: 결과가 20개를 넘으면 더 보기가 보이고 누르면 next_cursor 로 이어 불러온다', (tester) async {
     final api = FakeApi(spots: sampleSpots(20), total: 45);
     await pumpApp(tester, api);
@@ -125,7 +110,7 @@ void main() {
     expect(find.text('로그인 설정이 아직 없어요'), findsOneWidget);
   });
 
-  testWidgets('넓은 화면(웹): 왼쪽 메뉴가 보이고 홈(탐색)·탐색(신화 지도)이 깨지지 않는다', (tester) async {
+  testWidgets('넓은 화면(웹): 왼쪽 메뉴가 보이고 홈(탐색)·신화 탭이 깨지지 않는다', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -137,10 +122,10 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     // 홈 탭(기본)이 탐색 화면이라 목록이 바로 보인다.
     expect(find.text('총 6곳'), findsOneWidget);
-    // 탐색 탭은 신화 여행 코스 지도.
-    await tester.tap(find.text('탐색'));
+    // 신화 탭은 기존 신화 여행 화면(MythScreen).
+    await tester.tap(find.text('신화'));
     await tester.pumpAndSettle();
-    expect(find.text('신화 여행 코스'), findsOneWidget);
+    expect(find.byType(MythScreen), findsOneWidget);
   });
 
   testWidgets('플래너: 글을 쓰고 "일정 짜기"를 누르면 결과가 보이고, 글이 비어 있으면 안내만', (tester) async {

@@ -4,19 +4,19 @@ import '../app_scope.dart';
 import '../brand.dart';
 import '../theme.dart';
 import 'explore_screen.dart';
-import 'legend_map_screen.dart';
 import 'my_trips_screen.dart';
+import 'myth/myth_screen.dart';
 import 'planner_screen.dart';
 import 'topics/topics_screen.dart';
 
 /// 탭 5개를 담는 틀. 좁은 화면은 하단 탭, 넓은 화면(웹)은 왼쪽 메뉴.
-/// 홈 탭은 탐색(검색·필터·목록·지도) 화면을, 탐색 탭은 신화 여행 코스 지도를 보여 줍니다.
+/// 홈 탭은 탐색(검색·필터·목록·지도) 화면을, 신화 탭은 제주 신화 여행 화면(my-jeju 에서 만든 그대로)을 보여 줍니다.
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
   static const _tabs = [
     (icon: Icons.home_outlined, selected: Icons.home, label: '홈'),
-    (icon: Icons.explore_outlined, selected: Icons.explore, label: '탐색'),
+    (icon: Icons.auto_stories_outlined, selected: Icons.auto_stories, label: '신화'),
     (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome, label: 'AI 플래너'),
     (icon: Icons.business_outlined, selected: Icons.business, label: '기업 주제'),
     (icon: Icons.luggage_outlined, selected: Icons.luggage, label: '내 여행'),
@@ -31,7 +31,7 @@ class HomeShell extends StatelessWidget {
         // IndexedStack: 탭을 바꿔도 각 화면이 상태(검색 결과, 입력 중인 글)를 유지합니다.
         final body = IndexedStack(
           index: shell.tab,
-          children: const [ExploreScreen(), LegendMapScreen(), PlannerScreen(), TopicsScreen(), MyTripsScreen()],
+          children: const [ExploreScreen(), MythScreen(), PlannerScreen(), TopicsScreen(), MyTripsScreen()],
         );
         final wide = MediaQuery.sizeOf(context).width >= 768;
         if (wide) {

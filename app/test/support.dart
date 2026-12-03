@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/models/itinerary.dart';
 import 'package:jeju_hanbakwi/models/legend.dart';
+import 'package:jeju_hanbakwi/models/myth.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
 import 'package:jeju_hanbakwi/models/topic.dart';
 import 'package:jeju_hanbakwi/models/trip.dart';
@@ -71,6 +72,16 @@ class FakeApi extends ApiClient {
 
   @override
   Future<LocalGuide> getLocalGuide({int? month}) async => LocalGuide.fromJson(localJson(month: month ?? 11));
+
+  // 신화 탭(getMythData)이 서버 없이도 뜨도록 빈 목록을 줍니다.
+  @override
+  Future<List<MythStory>> getMythStories() async => const [];
+
+  @override
+  Future<List<MythPackage>> getMythPackages() async => const [];
+
+  @override
+  Future<List<MythGod>> getMythGods() async => const [];
 
   @override
   Future<LegendGuide> getLegends() async => LegendGuide.fromJson(legendGuideJson());

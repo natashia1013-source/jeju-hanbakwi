@@ -68,6 +68,12 @@ flutter:
   uses-material-design: true
 
   # 한글 글꼴을 앱에 함께 넣습니다. (이유는 assets/fonts/README.md)
+  # 신화 화면 그림(my-jeju 에서 가져옴). 작은 앱이라 서버 대신 앱에 함께 넣습니다.
+  assets:
+    - assets/myth/
+    - assets/myth/places/
+    - assets/myth/stories/
+
   fonts:
     - family: Pretendard
       fonts:

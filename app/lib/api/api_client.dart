@@ -9,6 +9,7 @@ import '../config.dart';
 import '../models/cursor_page.dart';
 import '../models/itinerary.dart';
 import '../models/legend.dart';
+import '../models/myth.dart';
 import '../models/spot.dart';
 import '../models/topic.dart';
 import '../models/trip.dart';
@@ -127,6 +128,36 @@ class ApiClient {
 
   /// 제주 설화 카드 + 패키지 코스. 기업 주제와 별개의 콘텐츠라 /legends 로 따로 있습니다.
   Future<LegendGuide> getLegends() async => LegendGuide.fromJson(await _get('/legends') as Map<String, dynamic>);
+
+  // ---- 제주 신화 여행 (로그인 없이) ----
+
+  /// 신화 이야기 목록. 서버는 {items, total} 로 줍니다.
+  Future<List<MythStory>> getMythStories() async {
+    final json = await _get('/myth/stories') as Map<String, dynamic>;
+    return (json['items'] as List).map((e) => MythStory.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// 신화 여행 패키지(생 배열).
+  Future<List<MythPackage>> getMythPackages() async {
+    final json = await _get('/myth/packages') as List;
+    return json.map((e) => MythPackage.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// 제주를 지키는 신들(생 배열).
+  Future<List<MythGod>> getMythGods() async {
+    final json = await _get('/myth/gods') as List;
+    return json.map((e) => MythGod.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// 신화 화면에 필요한 세 가지를 한꺼번에(동시에) 받습니다. 하나라도 실패하면 오류.
+  Future<MythData> getMythData() async {
+    final results = await Future.wait([getMythStories(), getMythPackages(), getMythGods()]);
+    return MythData(
+      stories: results[0] as List<MythStory>,
+      packages: results[1] as List<MythPackage>,
+      gods: results[2] as List<MythGod>,
+    );
+  }
 
   // ---- 로그인이 필요한 주소 ----
 
