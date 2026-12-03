@@ -9,11 +9,13 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { NearbyRestaurants } from "@/components/NearbyRestaurants";
 import { PhotoCredit } from "@/components/PhotoCredit";
 import { SpotImage } from "@/components/SpotImage";
+import { DayNightBackground } from "@/components/DayNightBackground";
 import { IndoorBadge } from "@/components/SpotCard";
 import { SpotMapView } from "@/components/SpotMapView";
 import { Empty, ErrorBox, Loading } from "@/components/States";
 import { btnPrimary } from "@/components/ui";
 import { getSpot } from "@/lib/api";
+import type { Spot } from "@/lib/types";
 import { buildQuery } from "@/lib/format";
 import { useAsync } from "@/hooks/useAsync";
 
@@ -23,15 +25,34 @@ export default function SpotDetailPage() {
   const load = useCallback(() => getSpot(id), [id]);
   const { data: spot, loading, error, status, reload } = useAsync(load);
 
-  if (loading) return <Loading />;
-  // 서버가 404 를 주면 "없는 장소", 그 밖의 오류는 다시 시도 버튼
-  if (status === 404) {
-    return <Empty title="이 장소를 찾을 수 없어요" hint="주소가 틀렸거나 사라진 장소일 수 있어요." />;
-  }
-  if (error || !spot) return <ErrorBox message={error ?? "알 수 없는 오류"} onRetry={reload} />;
+  // 불러오는 중·없는 장소·오류·본문 — 어느 상태든 낮→밤 배경 위 흰 판에 얹어 늘 읽히게 합니다.
+  const body =
+    loading ? (
+      <Loading />
+    ) : status === 404 ? (
+      // 서버가 404 를 주면 "없는 장소"
+      <Empty title="이 장소를 찾을 수 없어요" hint="주소가 틀렸거나 사라진 장소일 수 있어요." />
+    ) : error || !spot ? (
+      <ErrorBox message={error ?? "알 수 없는 오류"} onRetry={reload} />
+    ) : (
+      <SpotArticle spot={spot} />
+    );
 
   return (
-    <article className="mx-auto max-w-3xl space-y-5">
+    // 읽기 중심 화면이라, 낮→밤 배경 위에 흰 판을 깔아 긴 글이 늘 읽히게 합니다(docs/design.md: 낮 영역 카드는 흰 surface).
+    <div className="day-night-page relative">
+      <DayNightBackground />
+      <div className="mx-auto max-w-3xl rounded-card border border-line bg-surface p-5 shadow-sm md:p-6">
+        {body}
+      </div>
+    </div>
+  );
+}
+
+// 본문만 따로 두어, 위의 상태 분기(불러오는 중·오류)와 섞이지 않게 합니다.
+function SpotArticle({ spot }: { spot: Spot }) {
+  return (
+    <article className="space-y-5">
       <SpotImage imageUrl={spot.image_url} title={spot.title} tags={spot.theme_tags} className="aspect-16/9 w-full rounded-card" />
       <PhotoCredit spot={spot} />
 
