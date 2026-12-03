@@ -175,3 +175,53 @@ Map<String, dynamic> localJson({int month = 11}) => {
     {'id': 'saemju', 'name': '제주샘주', 'area': '제주시', 'town': '애월읍', 'lat': 33.433, 'lng': 126, 'drinks': ['오메기술'], 'note': '마을 양조장'},
   ],
 };
+
+/// 설화 카드 + 패키지 코스 (`GET /legends`). support.dart 의 FakeApi 가 씁니다.
+/// L01·L02 는 위치가 있고, L03 은 위치가 없어(장소 아님) 지도에는 안 찍히지만 코스에는 듭니다.
+Map<String, dynamic> legendGuideJson() => {
+  'legends': [
+    {
+      'id': 'L01', 'region': '제주시', 'type': '신화', 'figures': ['고·양·부'],
+      'title': '삼성혈', 'subtitle': '탐라 건국', 'badge': '건국 신화',
+      'oneline': '세 신인이 솟아난 곳', 'body': '탐라를 세운 세 신인의 이야기.',
+      'location': '제주시 이도동', 'addr': null,
+      'view_points': ['세 구멍', '제단'], 'next': [{'place': '혼인지', 'why': '혼례 장소'}],
+      'tags': ['건국', '신화'], 'source': '한국민족문화대백과', 'source_url': null,
+      'photo_credit': null, 'coord_approx': false, 'lat': 33.5, 'lng': 126.53, 'spot': null,
+    },
+    {
+      'id': 'L02', 'region': '서귀포시', 'type': '전설', 'figures': const [],
+      'title': '혼인지', 'subtitle': '세 신인의 혼례', 'badge': '전설',
+      'oneline': '세 공주와 혼인한 못', 'body': '세 신인이 벽랑국 공주와 혼인한 곳.',
+      'location': '서귀포시 성산읍', 'addr': '서귀포시 성산읍 혼인지로 39-2',
+      'view_points': const ['연못'], 'next': const [],
+      'tags': const ['혼례'], 'source': '향토지', 'source_url': 'https://example.com',
+      'photo_credit': null, 'coord_approx': true, 'lat': 33.43, 'lng': 126.9, 'spot': null,
+    },
+    {
+      'id': 'L03', 'region': '제주시', 'type': '굿', 'figures': const [],
+      'title': '세경본풀이', 'subtitle': '농경 신화', 'badge': '본풀이',
+      'oneline': '자청비 이야기', 'body': '농경의 신 자청비의 내력.',
+      'location': '전승(특정 장소 아님)', 'addr': null,
+      'view_points': const [], 'next': const [],
+      'tags': const ['농경'], 'source': '무가', 'source_url': null,
+      'photo_credit': null, 'coord_approx': false, 'lat': null, 'lng': null, 'spot': null,
+    },
+  ],
+  'packages': [
+    {
+      'id': 'P1', 'title': '탐라 건국 한 바퀴', 'theme': '건국 신화',
+      'region': '제주시 · 서귀포시', 'duration': '하루', 'story': '솟아나 혼인하기까지.',
+      'stops': [
+        {'ref': 'L01', 'title': '삼성혈', 'subtitle': '탐라 건국', 'type': '신화'},
+        {'ref': 'L02', 'title': '혼인지', 'subtitle': '세 신인의 혼례', 'type': '전설'},
+        {'ref': 'L03', 'title': '세경본풀이', 'subtitle': '농경 신화', 'type': '굿'},
+      ],
+      'segments': [
+        {'from_ref': 'L01', 'to_ref': 'L02', 'straight_km': 20.0, 'drive_est_min': 40, 'mode': null, 'note': null},
+        {'from_ref': 'L02', 'to_ref': 'L03', 'straight_km': 5.0, 'drive_est_min': 20, 'mode': null, 'note': null},
+      ],
+      'land_total': {'straight_km': 25.0, 'drive_est_min': 60, 'note': '차로 한 시간쯤'},
+    },
+  ],
+};

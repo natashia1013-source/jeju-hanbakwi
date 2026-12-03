@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../config.dart';
 import '../models/cursor_page.dart';
 import '../models/itinerary.dart';
+import '../models/legend.dart';
 import '../models/spot.dart';
 import '../models/topic.dart';
 import '../models/trip.dart';
@@ -123,6 +124,9 @@ class ApiClient {
   /// [month] 가 null 이면 서버가 이번 달로 정합니다.
   Future<LocalGuide> getLocalGuide({int? month}) async => LocalGuide.fromJson(
       await _get('/topics/local', query: {if (month != null) 'month': '$month'}) as Map<String, dynamic>);
+
+  /// 제주 설화 카드 + 패키지 코스. 기업 주제와 별개의 콘텐츠라 /legends 로 따로 있습니다.
+  Future<LegendGuide> getLegends() async => LegendGuide.fromJson(await _get('/legends') as Map<String, dynamic>);
 
   // ---- 로그인이 필요한 주소 ----
 

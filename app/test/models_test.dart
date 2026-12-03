@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/models/cursor_page.dart';
 import 'package:jeju_hanbakwi/models/itinerary.dart';
+import 'package:jeju_hanbakwi/models/legend.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
 import 'package:jeju_hanbakwi/models/trip.dart';
 import 'package:jeju_hanbakwi/models/weather.dart';
@@ -10,6 +11,30 @@ import 'package:jeju_hanbakwi/models/weather.dart';
 import 'support.dart';
 
 void main() {
+  group('설화 (LegendGuide)', () {
+    final guide = LegendGuide.fromJson(legendGuideJson());
+
+    test('카드 22개 양식을 읽고, 위치 유무를 가린다', () {
+      final byId = {for (final l in guide.legends) l.id: l};
+      expect(byId['L01']!.viewPoints, ['세 구멍', '제단']);
+      expect(byId['L01']!.next.single.place, '혼인지');
+      expect(byId['L01']!.hasLocation, isTrue);
+      // 장소가 아닌 굿(세경본풀이)은 좌표가 없어 지도에 못 그린다.
+      expect(byId['L03']!.hasLocation, isFalse);
+      // 신규 장소는 대략 좌표 표시와 확인한 주소를 갖는다.
+      expect(byId['L02']!.coordApprox, isTrue);
+      expect(byId['L02']!.addr, isNotNull);
+    });
+
+    test('패키지의 경유지·구간 키(from_ref/to_ref)와 합계를 읽는다', () {
+      final p = guide.packages.single;
+      expect(p.stops.map((s) => s.ref), ['L01', 'L02', 'L03']);
+      expect(p.segments.first.fromRef, 'L01');
+      expect(p.segments.first.toRef, 'L02');
+      expect(p.landTotal.driveEstMin, 60);
+    });
+  });
+
   group('Meta (선택지)', () {
     test('편의 시설 분류를 읽고, 분류 메뉴에는 여행지 분류 뒤에 잇는다', () {
       final meta = Meta.fromJson({

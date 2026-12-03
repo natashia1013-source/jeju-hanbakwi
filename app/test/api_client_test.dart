@@ -305,5 +305,12 @@ void main() {
       expect(urls.last.queryParameters['month'], '3');
       expect(g.month, 3);
     });
+
+    test('getLegends: /legends 를 읽어 설화·패키지를 돌려준다', () async {
+      final guide = await make((_) => legendGuideJson()).getLegends();
+      expect(urls.single.path, '/legends');
+      expect(guide.legends.map((l) => l.id), ['L01', 'L02', 'L03']);
+      expect(guide.packages.single.id, 'P1');
+    });
   });
 }

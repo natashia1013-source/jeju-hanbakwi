@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/models/itinerary.dart';
+import 'package:jeju_hanbakwi/models/legend.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
 import 'package:jeju_hanbakwi/models/topic.dart';
 import 'package:jeju_hanbakwi/models/trip.dart';
@@ -70,6 +71,9 @@ class FakeApi extends ApiClient {
 
   @override
   Future<LocalGuide> getLocalGuide({int? month}) async => LocalGuide.fromJson(localJson(month: month ?? 11));
+
+  @override
+  Future<LegendGuide> getLegends() async => LegendGuide.fromJson(legendGuideJson());
 
   @override
   Future<SpotPage> getSpots({

@@ -23,11 +23,10 @@ List<Spot> sampleSpots(int n) => [
 Finder exploreText(String text) => find.descendant(of: find.byType(ExploreScreen), matching: find.text(text));
 
 void main() {
+  // 탐색(검색·필터·목록·지도)은 이제 첫 탭(홈)에서 바로 보입니다.
   testWidgets('탐색: 칩 A → 칩 B 를 누르고 B 응답이 먼저, A 응답이 나중에 와도 B 결과가 남는다', (tester) async {
     final api = GatedApi(total: 1);
     await pumpApp(tester, api);
-    await tester.tap(find.text('탐색'));
-    await tester.pumpAndSettle();
     api.gated = true;
 
     await tester.tap(exploreText('바다'));
@@ -49,8 +48,6 @@ void main() {
   testWidgets('탐색: "더 보기" 요청 중 칩을 바꾸면 옛 조건의 다음 묶음이 섞이지 않는다', (tester) async {
     final api = GatedApi(spots: sampleSpots(2), total: 40);
     await pumpApp(tester, api);
-    await tester.tap(find.text('탐색'));
-    await tester.pumpAndSettle();
     api.gated = true;
 
     await tester.tap(find.text('더 보기'));
@@ -71,37 +68,27 @@ void main() {
     expect(find.text('더 보기'), findsOneWidget);
   });
 
-  testWidgets('홈: 날씨 메시지와 추천 카드, 비 오는 날 실내 코스 버튼', (tester) async {
-    final api = FakeApi(spots: sampleSpots(3), rainy: true);
+  testWidgets('신화 여행: 탐색 탭에서 코스 지도와 칩이 보이고, 코스를 고르면 합계가 나온다', (tester) async {
+    final api = FakeApi(spots: sampleSpots(1));
     await pumpApp(tester, api);
 
-    expect(find.text('어디로 한 바퀴 돌까요?'), findsOneWidget);
-    expect(find.textContaining('비 소식'), findsOneWidget);
-    expect(find.text('실내 코스 보기'), findsOneWidget);
-    expect(find.text('관광지 1'), findsOneWidget);
-    // 비 오는 날은 indoor=true 로 8개를 불러온다.
-    // 탐색 탭도 미리 한 번 불러오므로, 홈이 보낸 요청(size 8)을 골라서 확인한다.
-    final homeCall = api.spotCalls.firstWhere((c) => c['size'] == 8);
-    expect(homeCall, containsPair('indoor', true));
-  });
-
-  testWidgets('홈: 테마 칩을 누르면 탐색 탭으로 가서 theme 로 검색', (tester) async {
-    final api = FakeApi(spots: sampleSpots(2), rainy: false);
-    await pumpApp(tester, api);
-
-    await tester.tap(find.widgetWithText(ActionChip, '바다'));
+    await tester.tap(find.text('탐색'));
     await tester.pumpAndSettle();
 
-    expect(api.spotCalls.last, containsPair('theme', '바다'));
-    expect(find.text('총 2곳'), findsOneWidget);
+    expect(find.text('신화 여행 코스'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, '전체'), findsOneWidget);
+
+    // 패키지 칩(테마)을 누르면 코스 패널의 이동 합계가 보인다.
+    await tester.tap(find.widgetWithText(ChoiceChip, '건국 신화'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('차로 합계'), findsOneWidget);
+    expect(find.text('탐라 건국 한 바퀴'), findsOneWidget);
   });
 
   testWidgets('탐색: 결과가 20개를 넘으면 더 보기가 보이고 누르면 next_cursor 로 이어 불러온다', (tester) async {
     final api = FakeApi(spots: sampleSpots(20), total: 45);
     await pumpApp(tester, api);
 
-    await tester.tap(find.text('탐색'));
-    await tester.pumpAndSettle();
     expect(find.text('총 45곳'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('더 보기'), 400, scrollable: find.byType(Scrollable).last);
@@ -114,8 +101,6 @@ void main() {
     final api = FakeApi(spots: const []);
     await pumpApp(tester, api);
 
-    await tester.tap(find.text('탐색'));
-    await tester.pumpAndSettle();
     expect(find.textContaining('조건에 맞는 곳이 없어요'), findsOneWidget);
   });
 
@@ -123,8 +108,6 @@ void main() {
     final api = FakeApi(spots: sampleSpots(1), failSpots: true);
     await pumpApp(tester, api);
 
-    await tester.tap(find.text('탐색'));
-    await tester.pumpAndSettle();
     expect(find.textContaining('서버에 연결할 수 없어요'), findsWidgets);
 
     api.failSpots = false;
@@ -142,7 +125,7 @@ void main() {
     expect(find.text('로그인 설정이 아직 없어요'), findsOneWidget);
   });
 
-  testWidgets('넓은 화면(웹): 왼쪽 메뉴가 보이고 홈·탐색이 깨지지 않는다', (tester) async {
+  testWidgets('넓은 화면(웹): 왼쪽 메뉴가 보이고 홈(탐색)·탐색(신화 지도)이 깨지지 않는다', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -152,9 +135,12 @@ void main() {
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    // 홈 탭(기본)이 탐색 화면이라 목록이 바로 보인다.
+    expect(find.text('총 6곳'), findsOneWidget);
+    // 탐색 탭은 신화 여행 코스 지도.
     await tester.tap(find.text('탐색'));
     await tester.pumpAndSettle();
-    expect(find.text('총 6곳'), findsOneWidget);
+    expect(find.text('신화 여행 코스'), findsOneWidget);
   });
 
   testWidgets('플래너: 글을 쓰고 "일정 짜기"를 누르면 결과가 보이고, 글이 비어 있으면 안내만', (tester) async {
