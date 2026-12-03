@@ -70,6 +70,8 @@ flutter:
   # 한글 글꼴을 앱에 함께 넣습니다. (이유는 assets/fonts/README.md)
   # 신화 화면 그림(my-jeju 에서 가져옴). 작은 앱이라 서버 대신 앱에 함께 넣습니다.
   assets:
+    # 길잡이 캐릭터 '바당이' 이미지 (규정은 docs/design.md)
+    - assets/characters/
     - assets/myth/
     - assets/myth/places/
     - assets/myth/stories/
@@ -81,10 +83,6 @@ flutter:
         - asset: assets/fonts/Pretendard-Bold.otf
           weight: 700
 
-  # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
