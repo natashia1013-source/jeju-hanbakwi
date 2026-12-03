@@ -77,10 +77,10 @@
 응답에는 `items` 와 `next_cursor` 가 있습니다. `next_cursor` 가 `null` 이면 끝입니다. 숫자면 그 값을 `cursor` 에 넣어 다시 부르면 이어지는 묶음이 옵니다.
 
 ```
-GET /spots?size=20              → { "items": [1번 ~ 20번], "next_cursor": 20, "total": 68, ... }
+GET /spots?size=20              → { "items": [1번 ~ 20번], "next_cursor": 20, "total": 79, ... }
 GET /spots?size=20&cursor=20    → { "items": [21번 ~ 40번], "next_cursor": 40, "total": null, ... }
 ...
-GET /spots?size=20&cursor=60    → { "items": [61번 ~ 68번], "next_cursor": null, "total": null, ... }
+GET /spots?size=20&cursor=60    → { "items": [61번 ~ 79번], "next_cursor": null, "total": null, ... }
 ```
 
 - 커서는 "마지막으로 받은 줄의 번호"입니다. 화면은 뜻을 풀지 말고 받은 값을 그대로 돌려보냅니다.
@@ -119,13 +119,14 @@ GET /spots?size=20&cursor=60    → { "items": [61번 ~ 68번], "next_cursor": n
 | GET | `/topics/coast` | - | 해안 명소 · 포구를 섬을 한 바퀴 도는 순서로 (트윈쉽스 · 관광) |
 | GET | `/topics/global` | - | 외국인용 제주 · 서귀포 소개 — `lang` = `en` · `zh-TW` · `zh` · `ja` (함께공 · 외국인) |
 | GET | `/topics/local` | - | 전통주 · 제철 특산품 · 양조장 — `month` = 1~12 (탐라아라길 · 로컬상품) |
+| GET | `/legends` | - | 제주 설화 카드 22편 + 패키지 코스 6개 (사진·위치는 같은 이름의 관광지에서) |
 
 ### GET /status
 
 배포한 뒤 문제가 생기면 가장 먼저 여는 주소입니다. 키 값은 나오지 않고 "있다/없다"만 나옵니다.
 
 ```json
-{ "database": "ok", "spots": 68, "ai": "ai", "login": "on", "photos": 55 }
+{ "database": "ok", "spots": 79, "ai": "ai", "login": "on", "photos": 55 }
 ```
 
 - `database`: `ok` 또는 `error`(DB 주소·키가 틀렸거나 테이블이 없음). `error` 면 `spots` 는 `null`.
@@ -305,7 +306,7 @@ GET /spots?size=20&cursor=60    → { "items": [61번 ~ 68번], "next_cursor": n
 
 ### 여행지
 
-- `GET /admin/spots?q=&hidden=&size=20&cursor=` → `{ "items": [ AdminSpot, ... ], "next_cursor": 20, "total": 68 }`. 숨긴 곳도 함께 옵니다. `hidden=true` 면 숨긴 곳만, `hidden=false` 면 보이는 곳만.
+- `GET /admin/spots?q=&hidden=&size=20&cursor=` → `{ "items": [ AdminSpot, ... ], "next_cursor": 20, "total": 79 }`. 숨긴 곳도 함께 옵니다. `hidden=true` 면 숨긴 곳만, `hidden=false` 면 보이는 곳만.
 - AdminSpot 은 Spot 에 `hidden`(숨김 여부)과 `source`(`sample` · `tourapi` · `admin`)가 더해진 모양입니다.
 - `POST /admin/spots` → `201` AdminSpot. 필수는 `title`(1~60자), `category`, `area`. 선택은 `address`, `one_liner`, `overview`, `theme_tags`(5개까지), `indoor`, `lat`, `lng`, `image_url`(`https://` 로 시작하거나 서버 사진 폴더의 `/photos/파일.jpg`), `image_credit`(200자까지, 저작자 · 라이선스), `image_source_url`(`https://`).
 - `PATCH /admin/spots/{id}` → 고친 뒤의 AdminSpot. 보낸 칸만 고칩니다. 숨기려면 `{ "hidden": true }`, 다시 보이려면 `{ "hidden": false }`. 사진도 `image_url` · `image_credit` · `image_source_url` 로 바꿉니다(받는 모양은 추가와 같음, 엉뚱한 주소는 `422`). 출처 두 칸(`image_credit` · `image_source_url`)은 빈 글자 `""` 로 보내면 지워집니다 — 사진을 바꿀 때 옛 사진의 출처가 남지 않게 하려는 것입니다. 없는 번호면 `404`, 보낸 칸이 없으면 `400`.
@@ -413,3 +414,42 @@ GET /spots?size=20&cursor=60    → { "items": [61번 ~ 68번], "next_cursor": n
 - `flowers` 는 꽃술의 꽃 세 가지입니다. `in_bloom` 은 `month` 에 피는지. 순서는 바뀌지 않습니다.
 - `products` 는 `month` 에 제철인 것(`in_season` = true)이 앞에 옵니다.
 - `breweries` 의 위치는 마을 수준의 대략 값입니다. 화면은 `notice` 를 반드시 함께 보여 줍니다.
+
+## 설화 (routers/legend.py)
+
+제주 관광지에 얽힌 신화·전설을 사진 속 카드 양식으로 모으고, 가까운 거점을 동선 순서로 묶은 추천 코스를 함께 줍니다. 자료는 `data/topic_legend.json`(설화 22편 + 패키지 6개). 설화는 사실이 아니라 **전승**이며, 신규 장소의 좌표·거리는 **대략값**입니다. 누구나 볼 수 있습니다.
+
+### GET /legends
+
+```jsonc
+{
+  "legends": [
+    { "id": "L01", "region": "제주시", "type": "신화 · 본풀이",
+      "figures": ["고을나", "양을나", "부을나"],
+      "title": "삼성혈", "subtitle": "땅에서 솟은 세 신인", "badge": "삼성혈",
+      "oneline": "세 구멍에서 솟아나 탐라를 연 세 사람", "body": "...",
+      "location": "제주시 이도일동. ...", "addr": null,
+      "view_points": ["...", "..."],
+      "next": [ { "place": "혼인지(성산읍 온평리)", "why": "..." } ],
+      "tags": ["탐라", "건국", "삼성신화", "제사"],
+      "source": "한국민족문화대백과 ...", "source_url": "https://...",
+      "photo_credit": "Abasaa · 퍼블릭 도메인 ...", "coord_approx": false,
+      "lat": 33.504, "lng": 126.529,
+      "spot": { /* Spot — 설화 이름과 같은 관광지가 DB 에 있으면 그 사진·위치, 없으면 null */ } }
+  ],
+  "packages": [
+    { "id": "P2", "title": "해 뜨는 동쪽, 신화의 바다", "theme": "...",
+      "region": "성산읍 → 구좌읍(동부)", "duration": "하루",
+      "story": "혼인 → 거인 → 용왕 → 뱀 퇴치 → 당신의 어머니",
+      "stops": [ { "ref": "L02", "title": "혼인지", "subtitle": "세 신인이 혼례를 올린 못", "type": "신화" } ],
+      "segments": [ { "from_ref": "L02", "to_ref": "L18", "straight_km": 6.1, "drive_est_min": 10 },
+                    { "from_ref": "L12", "to_ref": "L13", "straight_km": 2.2, "mode": "배" } ],
+      "land_total": { "straight_km": 34.9, "drive_est_min": 60, "note": "차로 구간만 합산 ..." } }
+  ]
+}
+```
+
+- `spot` 은 **설화 이름과 같은 이름의 관광지**를 DB 에서 찾아 붙입니다(외국인 소개와 같은 방식). 사진(`spot.image_url` — 서버 주소가 붙음)과 출처(`spot.image_credit`), 위치를 여기서 가져옵니다. 설화 이름과 관광지 이름이 다른 곳(예: 김녕사굴↔만장굴)은 짝이 없어 `spot` 이 `null` 이고, 화면은 사진 자리만 보여 줍니다.
+- `lat` · `lng` 는 지도에 찍을 위치입니다. DB 에 짝이 있으면 그 좌표, 없으면 자료에 적힌 **대략 좌표**(`coord_approx` = true)입니다.
+- 패키지의 `segments` 는 거점 사이 구간입니다. `drive_est_min` 은 **직선거리 ×1.35 ÷ 45km/h** 근사(5분 반올림)이고, `mode` 가 `"배"` · `"등반"` 이면 차로 시간 대신 접근 방식만 뜹니다(섬·등반). `land_total` 은 차로 구간만 더한 값입니다.
+- 세경본풀이(L16)는 특정 장소가 아니라 제주 전역·굿이라 `lat` · `lng` 가 없고 패키지(P6) 안에만 들어 있습니다.

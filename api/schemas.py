@@ -450,3 +450,79 @@ class LocalGuide(BaseModel):
     drinks: list[LocalDrink]
     products: list[LocalProduct]   # 제철인 것이 앞에 옵니다
     breweries: list[Brewery]
+
+
+# ---------- 설화 (routers/legend.py) ----------
+class LegendNext(BaseModel):
+    """이 설화에서 이어지는 다음 장소·이야기 추천."""
+    place: str
+    why: str
+
+
+class LegendCard(BaseModel):
+    """제주 관광지에 얽힌 설화 한 장 (사진 속 카드 양식)."""
+    id: str
+    region: str
+    type: str                       # 신화 · 전설 · 본풀이 · 당신화 · 굿 …
+    figures: list[str]              # 설화 속 주요 인물
+    title: str
+    subtitle: str
+    badge: str
+    oneline: str                    # 한 줄 소개
+    body: str                       # 설화 본문
+    location: str                   # 위치와 장소
+    addr: str | None = None         # 확인한 주소(신규 장소만)
+    view_points: list[str]          # 관람 포인트 (설화와 엮어서)
+    next: list[LegendNext]          # 이어지는 장소·추가 이야기
+    tags: list[str]
+    source: str
+    source_url: str | None = None
+    photo_credit: str | None = None
+    coord_approx: bool | None = None   # 좌표가 대략값이면 true (신규 장소)
+    lat: float | None = None
+    lng: float | None = None
+    spot: Spot | None = None        # 같은 이름의 관광지가 DB 에 있으면 그 사진·위치. 없으면 None
+
+
+class LegendStop(BaseModel):
+    """패키지 코스의 경유지 하나 (설화 거점)."""
+    ref: str                        # 설화 id (LegendCard.id)
+    title: str
+    subtitle: str
+    type: str
+
+
+class LegendSegment(BaseModel):
+    """경유지 사이의 한 구간."""
+    from_ref: str
+    to_ref: str
+    straight_km: float | None = None
+    drive_est_min: int | None = None    # 직선거리 ×1.35 ÷ 45km/h 근사. 배·등반 구간은 없음
+    mode: str | None = None             # "배" · "등반" 이면 차로 이동이 아님
+    note: str | None = None
+
+
+class LegendTotal(BaseModel):
+    """패키지의 차로 이동 합계 (배·등반 구간 제외)."""
+    straight_km: float
+    drive_est_min: int
+    note: str
+
+
+class LegendPackage(BaseModel):
+    """가까운 설화 거점을 동선 순서로 묶은 추천 코스."""
+    id: str
+    title: str
+    theme: str
+    region: str
+    duration: str
+    story: str                      # 코스에 담긴 이야기 흐름
+    stops: list[LegendStop]
+    segments: list[LegendSegment]
+    land_total: LegendTotal
+
+
+class LegendGuide(BaseModel):
+    """설화 화면 한 벌 — 카드 + 패키지."""
+    legends: list[LegendCard]
+    packages: list[LegendPackage]

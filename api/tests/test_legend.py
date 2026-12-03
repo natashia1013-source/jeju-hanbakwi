@@ -1,0 +1,68 @@
+"""제주 설화 카드와 패키지 코스 — GET /legends."""
+
+from services import legend
+
+
+# ---------- 순수한 계산 ----------
+def test_legend_titles_lists_every_legend():
+    assert len(legend.legend_titles()) == 22
+    assert "삼성혈" in legend.legend_titles()
+
+
+def test_packages_resolve_stop_titles_and_rename_segment_keys():
+    packages = legend.legend_packages()
+    assert [p["id"] for p in packages] == ["P1", "P2", "P3", "P4", "P5", "P6"]
+    p2 = next(p for p in packages if p["id"] == "P2")
+    # 경유지에 설화 이름이 붙습니다(화면이 바로 보여 줄 수 있게)
+    assert p2["stops"][0]["title"] == "혼인지"
+    # from/to 는 예약어라 from_ref/to_ref 로 바뀝니다
+    assert p2["segments"][0]["from_ref"] == "L02"
+    assert p2["segments"][0]["to_ref"] == "L18"
+    assert p2["land_total"]["drive_est_min"] > 0
+
+
+def test_ferry_and_hike_segments_have_mode_not_drive_time():
+    packages = {p["id"]: p for p in legend.legend_packages()}
+    # P5 는 섬(배), P3 는 등반이라 차로 합계가 없고 구간에 mode 가 붙습니다
+    assert packages["P5"]["land_total"]["drive_est_min"] == 0
+    assert any(seg.get("mode") == "배" for seg in packages["P5"]["segments"])
+    assert any(seg.get("mode") == "등반" for seg in packages["P3"]["segments"])
+
+
+# ---------- 주소 ----------
+def test_legends_endpoint_is_public_and_returns_cards_and_packages(client):
+    res = client.get("/legends")
+    assert res.status_code == 200          # 로그인 없이 누구나
+    body = res.json()
+    assert len(body["legends"]) == 22
+    assert len(body["packages"]) == 6
+
+
+def test_card_matched_to_db_spot_gets_photo_and_location(client):
+    body = client.get("/legends").json()
+    by_title = {c["title"]: c for c in body["legends"]}
+    samseong = by_title["삼성혈"]                 # DB(sample_spots)에 같은 이름이 있음
+    assert samseong["spot"] is not None
+    assert samseong["spot"]["image_url"].endswith("/photos/S056.jpg")   # 서버 주소가 붙은 사진
+    assert samseong["lat"] and samseong["lng"]                           # 위치가 붙음
+
+
+def test_new_place_added_to_db_is_matched_but_has_no_photo(client):
+    # 조사한 신규 장소를 sample_spots(=DB 시드)에 넣어서, 이제 같은 이름의 관광지로 짝지어집니다.
+    body = client.get("/legends").json()
+    by_title = {c["title"]: c for c in body["legends"]}
+    honinji = by_title["혼인지"]                  # 새로 DB 에 넣은 장소
+    assert honinji["spot"] is not None            # 이제 관광지로 짝지어짐(상세·검색 가능)
+    assert honinji["spot"]["image_url"] is None   # 다만 공개 사진이 없어 사진은 비어 있음(화면은 대체 그림)
+    assert honinji["lat"] and honinji["lng"]      # 위치가 붙음
+    assert honinji["coord_approx"] is True         # 좌표는 여전히 대략값으로 표시
+    assert honinji["addr"]                         # 확인한 주소가 있음
+
+
+def test_segyeong_bonpuri_has_no_location_but_is_in_a_package(client):
+    body = client.get("/legends").json()
+    by_title = {c["title"]: c for c in body["legends"]}
+    bonpuri = by_title["세경본풀이"]              # 장소가 아닌 굿 — 좌표 없음
+    assert bonpuri["lat"] is None and bonpuri["lng"] is None
+    refs = {s["ref"] for p in body["packages"] for s in p["stops"]}
+    assert bonpuri["id"] in refs                  # 그래도 P6 안에는 들어 있음
