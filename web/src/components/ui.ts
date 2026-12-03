@@ -22,3 +22,8 @@ export const btnSmall =
 export const card = "rounded-card border border-line bg-surface";
 export const inputClass =
   "w-full rounded-pill border border-line bg-surface px-4 py-2.5 text-sm placeholder:text-muted";
+
+/** 낮→밤 배경의 밤 영역 카드: 반투명 흰색 + 옅은 별빛 테두리 + 약한 흐림(규정: docs/design.md). */
+export const nightCard = "rounded-card border border-star/20 bg-white/8 text-on-dark backdrop-blur-sm";
+/** 밤 영역 카드 안의 테두리 버튼 */
+export const btnNight = `${base} border border-star/40 text-on-dark hover:bg-white/10`;

@@ -7,7 +7,7 @@
 @theme {
   --color-primary: #f26b1d; /* 감귤 오렌지: 주요 버튼, 선택된 칩 */
   --color-primary-dark: #d4560f; /* 버튼 눌림·호버 */
-  --color-secondary: #0f766e; /* 바다 틸: 태그, 링크 */
+  --color-secondary: #0e8f86; /* 바다 틸: 태그, 링크 */
   --color-ink: #1f2430; /* 본문 글자 */
   --color-muted: #6b7280; /* 보조 글자 */
   --color-line: #e7e2da; /* 테두리 */
@@ -16,12 +16,39 @@
 
   --animate-intro: intro-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-pop: pop-in 0.16s ease-out both;
+  --animate-twinkle: twinkle 3.2s ease-in-out infinite;
 
   --radius-card: 16px;
   --radius-pill: 999px;
 
   --font-sans: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI",
     "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+
+/*
+  몽환 제주 토큰 (규정은 docs/design.md).
+  static: 낮→밤 그라데이션은 클래스가 아니라 style 에서 var(--color-…) 로만 가리켜서,
+  보통 @theme 이면 "안 쓰는 값"으로 보고 빠집니다. 하나라도 빠지면 그라데이션 전체가 사라지므로 늘 넣습니다.
+*/
+@theme static {
+  --color-day-sky: #bfe3f5; /* 맑은 낮 하늘(맨 위) */
+  --color-day-sky-2: #7fc2e3; /* 하늘 아래쪽 */
+  --color-sea: #1fb6ae; /* 에메랄드 바다 */
+  --color-twilight: #15577e; /* 노을 틸: 낮과 밤을 잇는 구간 */
+  --color-dusk-deep: #0f3f63; /* 이음 다음의 짙은 바다(그라데이션 중간) */
+  --color-night-sea: #0c2e52; /* 밤바다(그라데이션 중간) */
+  --color-night: #0b1f4d; /* 밤하늘 남색 */
+  --color-night-deep: #071634; /* 깊은 밤(그라데이션 중간) */
+  --color-midnight: #050c22; /* 밤바다 자정(맨 아래) */
+  --color-star: #e7eeff; /* 찬 별빛 */
+  --color-star-warm: #ffe9c2; /* 따뜻한 별빛 */
+  --color-on-dark: #eaf1fb; /* 밤 영역 본문 글자 */
+  --color-isle: #2f7a5b; /* 섬 초록: 주요 강조 */
+  --color-isle-soft: #4e9b77; /* 옅은 초록 강조·호버 */
+  --color-gam: #b98a5e; /* 빛바랜 감물: 단색 금지, 그라데이션·얼룩결로만 */
+  --color-gam-deep: #9a6e45; /* 감물 짙은 자국 */
+  --color-sash: #6e7a54; /* 바랜 쑥빛 */
+  --color-cotton: #ece3d2; /* 빛바랜 무명 */
 }
 
 body {
@@ -40,6 +67,23 @@ body {
 @keyframes intro-rise {
   from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: none; }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* 움직임 줄이기를 켠 사람에게는 별이 깜빡이지 않고 가만히 있습니다(접근성). */
+@media (prefers-reduced-motion: reduce) {
+  .animate-twinkle {
+    animation: none;
+  }
+}
+
+/* 낮→밤 배경을 화면 폭 끝까지 깔 때(w-screen) 세로 스크롤바 폭만큼 가로로 넘치지 않게 자릅니다. */
+body:has(.day-night-page) {
+  overflow-x: clip;
 }
 
 @keyframes pop-in {
