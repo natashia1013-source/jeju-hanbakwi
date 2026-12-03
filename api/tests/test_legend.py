@@ -47,6 +47,33 @@ def test_card_matched_to_db_spot_gets_photo_and_location(client):
     assert samseong["lat"] and samseong["lng"]                           # 위치가 붙음
 
 
+def test_legend_card_has_illustration_served_by_our_server(client):
+    # 설화 카드에 삽화를 붙였습니다. DB 사진과 별개로, 우리 서버가 /photos/legends 에서 내줍니다.
+    body = client.get("/legends").json()
+    by_title = {c["title"]: c for c in body["legends"]}
+    samseong = by_title["삼성혈"]
+    assert samseong["image"] == "http://testserver/photos/legends/samseonghyeol.jpg"  # 서버 주소가 붙음
+    assert samseong["image_credit"]                                                     # 출처 표기 있음
+    assert samseong["image_source_url"].startswith("https://")                          # 공개도메인 사진 원본
+
+
+def test_ai_illustration_is_credited_as_ai_without_source(client):
+    # 일부 삽화는 외부 도구로 만든 AI 그림입니다. 사진으로 오해하지 않게 'AI 생성 그림'으로 표기하고 원본 주소는 없습니다.
+    body = client.get("/legends").json()
+    by_title = {c["title"]: c for c in body["legends"]}
+    chagwido = by_title["차귀도"]
+    assert chagwido["image"] == "http://testserver/photos/legends/chagwido.jpg"
+    assert chagwido["image_credit"] == "AI 생성 그림"
+    assert chagwido["image_source_url"] is None
+
+
+def test_legend_without_illustration_leaves_image_empty(client):
+    # 대응하는 그림이 없는 설화는 image 가 비어, 화면이 대체 그림을 쓰게 합니다.
+    body = client.get("/legends").json()
+    by_title = {c["title"]: c for c in body["legends"]}
+    assert by_title["혼인지"]["image"] is None
+
+
 def test_new_place_added_to_db_is_matched_but_has_no_photo(client):
     # 조사한 신규 장소를 sample_spots(=DB 시드)에 넣어서, 이제 같은 이름의 관광지로 짝지어집니다.
     body = client.get("/legends").json()

@@ -478,6 +478,13 @@ class LegendCard(BaseModel):
     source: str
     source_url: str | None = None
     photo_credit: str | None = None
+    # 설화 삽화 — 이 서버가 /photos/legends/ 에서 내줍니다. 없으면 None → 화면은 대체 그림을 씁니다.
+    # 일부는 공개도메인 사진, 일부는 외부 도구로 만든 AI 그림이라 출처(credit)를 함께 둡니다.
+    image: str | None = None
+    image_alt: str | None = None
+    image_credit: str | None = None
+    image_license: str | None = None
+    image_source_url: str | None = None
     coord_approx: bool | None = None   # 좌표가 대략값이면 true (신규 장소)
     lat: float | None = None
     lng: float | None = None

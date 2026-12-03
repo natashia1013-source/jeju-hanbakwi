@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Request
 from repo import get_repo
 from schemas import LegendGuide
 from services import legend
-from services.photos import with_photo_address
+from services.photos import absolute_url, with_photo_address
 
 router = APIRouter(prefix="/legends", tags=["설화"])
 
@@ -20,5 +20,7 @@ def legends(request: Request, repo=Depends(get_repo)):
     guide = legend.legend_guide(spots)
     for card in guide["legends"]:
         if card["spot"]:
-            card["spot"] = with_photo_address(card["spot"], request)   # 사진 주소 앞에 이 서버 주소를 붙입니다
+            card["spot"] = with_photo_address(card["spot"], request)   # DB 사진 주소에 이 서버 주소를 붙입니다
+        if card.get("image"):
+            card["image"] = absolute_url(card["image"], request)       # 설화 삽화 주소도 완성합니다
     return guide

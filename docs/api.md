@@ -434,6 +434,9 @@ GET /spots?size=20&cursor=60    → { "items": [61번 ~ 79번], "next_cursor": n
       "tags": ["탐라", "건국", "삼성신화", "제사"],
       "source": "한국민족문화대백과 ...", "source_url": "https://...",
       "photo_credit": "Abasaa · 퍼블릭 도메인 ...", "coord_approx": false,
+      "image": "http://localhost:8000/photos/legends/samseonghyeol.jpg",
+      "image_alt": "삼성혈 ...", "image_credit": "Abasaa · 퍼블릭 도메인",
+      "image_license": "퍼블릭 도메인", "image_source_url": "https://commons.wikimedia.org/...",
       "lat": 33.504, "lng": 126.529,
       "spot": { /* Spot — 설화 이름과 같은 관광지가 DB 에 있으면 그 사진·위치, 없으면 null */ } }
   ],
@@ -450,6 +453,7 @@ GET /spots?size=20&cursor=60    → { "items": [61번 ~ 79번], "next_cursor": n
 ```
 
 - `spot` 은 **설화 이름과 같은 이름의 관광지**를 DB 에서 찾아 붙입니다(외국인 소개와 같은 방식). 사진(`spot.image_url` — 서버 주소가 붙음)과 출처(`spot.image_credit`), 위치를 여기서 가져옵니다. 설화 이름과 관광지 이름이 다른 곳(예: 김녕사굴↔만장굴)은 짝이 없어 `spot` 이 `null` 이고, 화면은 사진 자리만 보여 줍니다.
+- `image` 은 **설화 삽화**입니다(`spot` 의 DB 사진과 별개). 우리 서버가 `/photos/legends/` 에서 내주며 응답에서 서버 주소가 붙습니다. 일부는 공개도메인 사진(`image_source_url` 있음), 일부는 외부 도구로 만든 **AI 그림**(`image_credit` = `"AI 생성 그림"`, `image_license`·`image_source_url` 없음)입니다. 대응 그림이 없는 설화는 `image` 가 `null` → 화면이 대체 그림을 씁니다.
 - `lat` · `lng` 는 지도에 찍을 위치입니다. DB 에 짝이 있으면 그 좌표, 없으면 자료에 적힌 **대략 좌표**(`coord_approx` = true)입니다.
 - 패키지의 `segments` 는 거점 사이 구간입니다. `drive_est_min` 은 **직선거리 ×1.35 ÷ 45km/h** 근사(5분 반올림)이고, `mode` 가 `"배"` · `"등반"` 이면 차로 시간 대신 접근 방식만 뜹니다(섬·등반). `land_total` 은 차로 구간만 더한 값입니다.
 - 세경본풀이(L16)는 특정 장소가 아니라 제주 전역·굿이라 `lat` · `lng` 가 없고 패키지(P6) 안에만 들어 있습니다.

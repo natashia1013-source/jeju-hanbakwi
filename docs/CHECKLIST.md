@@ -524,3 +524,16 @@ Supabase 무료 프로젝트(서울)와 Vercel 프로젝트 둘(서버 · 웹)�
 | ⏳ 실제 DB 반영 | **이 작업 공간에선 불가**(`api/.env` 비밀키 없음 → Supabase 연결 안 됨). 키 있는 환경에서 `api` 폴더에서 `python -m tools.sync_spots --sample` 실행해야 운영 DB 에 올라감. 올리기 전까지 배포 앱·웹에는 아직 안 보임 |
 | ⏳ 사진 | 신규 11곳은 공개 라이선스 사진이 없어 비어 있음(대체 그림). 사진을 넣으려면 위키미디어 공용 등에서 확보 후 `firstimage`·`image_credit`·`image_source_url` 추가 필요 |
 | 커밋·배포 | ⏳ 아직 안 함(로컬 테스트까지만) |
+
+## 설화 삽화 입히기 — S1 (2026-12-03)
+
+`my-jeju` 브랜치의 설화 그림 라이브러리를 현재 `/legends` 로 가져와, 설화 카드에 **삽화**를 붙였습니다(앱 전체 머지가 아니라 콘텐츠만 도입 — 기준 라인은 `수정-디벨롭` 유지).
+
+| 무엇 | 내용 |
+|---|---|
+| 삽화 연결 | 설화 22곳 중 **20곳**에 삽화 연결(혼인지·섭지코지는 대응 그림 없어 폴백). 파일은 `api/static/photos/legends/<slug>.jpg` 로 복사(20장), 우리 서버가 `/photos/legends/` 로 제공 |
+| 출처 구분 | **공개도메인 사진 11곳**(위키미디어, `image_source_url` 있음) + **AI 생성 그림 9곳**(`image_credit`="AI 생성 그림", 라이선스·원본 주소 없음). 사진으로 오해 않게 표기 |
+| 응답 변경 | `/legends` 카드에 `image`·`image_alt`·`image_credit`·`image_license`·`image_source_url` 추가. `image` 는 서버 주소가 붙은 전체 URL. `docs/api.md` 먼저 갱신 |
+| 구현 | `schemas.LegendCard` 필드 추가 · `services/photos.absolute_url()` 로 주소 완성 일반화 · `routers/legend.py` 가 카드 삽화 주소 완성. 데이터는 `data/topic_legend.json` |
+| 자동 테스트 | ✅ 서버 pytest **214건** 통과(삽화 3건 추가: 서버 제공 삽화·AI 표기·폴백) |
+| ⏳ 화면 | 웹(W1)·앱(A1)에서 삽화 표시 — 다음 단위 |
