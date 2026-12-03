@@ -26,6 +26,13 @@ void main() {
       expect(byId['L02']!.addr, isNotNull);
     });
 
+    test('삽화와 출처를 읽고, 삽화가 없으면 null 이다', () {
+      final byId = {for (final l in guide.legends) l.id: l};
+      expect(byId['L01']!.image, endsWith('/photos/legends/samseonghyeol.jpg'));
+      expect(byId['L01']!.imageCredit, isNotNull);          // 출처 표기
+      expect(byId['L02']!.image, isNull);                   // 삽화 없는 설화는 null → 화면은 대체 그림
+    });
+
     test('패키지의 경유지·구간 키(from_ref/to_ref)와 합계를 읽는다', () {
       final p = guide.packages.single;
       expect(p.stops.map((s) => s.ref), ['L01', 'L02', 'L03']);

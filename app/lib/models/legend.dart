@@ -46,6 +46,12 @@ class LegendCard {
   final String source;
   final String? sourceUrl;
   final String? photoCredit;
+  // 설화 삽화(서버가 /photos/legends 로 제공). 없으면 null → 대체 그림. AI 그림은 [imageCredit] 로 알립니다.
+  final String? image;
+  final String? imageAlt;
+  final String? imageCredit;
+  final String? imageLicense;
+  final String? imageSourceUrl;
   final bool coordApprox;
   final double? lat;
   final double? lng;
@@ -69,6 +75,11 @@ class LegendCard {
     required this.source,
     required this.sourceUrl,
     required this.photoCredit,
+    required this.image,
+    required this.imageAlt,
+    required this.imageCredit,
+    required this.imageLicense,
+    required this.imageSourceUrl,
     required this.coordApprox,
     required this.lat,
     required this.lng,
@@ -96,6 +107,11 @@ class LegendCard {
         source: (json['source'] ?? '') as String,
         sourceUrl: json['source_url'] as String?,
         photoCredit: json['photo_credit'] as String?,
+        image: json['image'] as String?,
+        imageAlt: json['image_alt'] as String?,
+        imageCredit: json['image_credit'] as String?,
+        imageLicense: json['image_license'] as String?,
+        imageSourceUrl: json['image_source_url'] as String?,
         coordApprox: (json['coord_approx'] ?? false) as bool,
         // 서버가 정수로 줄 수도 있어 num 으로 받아 double 로 바꿉니다.
         lat: (json['lat'] as num?)?.toDouble(),

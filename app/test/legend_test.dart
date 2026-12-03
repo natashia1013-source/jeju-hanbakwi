@@ -8,8 +8,9 @@ LegendSegment seg({double? km, int? min, String? mode, String? note}) =>
 LegendCard card({required String id, required String region, double? lat, double? lng}) => LegendCard(
       id: id, region: region, type: '신화', figures: const [], title: id, subtitle: '', badge: '',
       oneline: '', body: '', location: '', addr: null, viewPoints: const [], next: const [],
-      tags: const [], source: '', sourceUrl: null, photoCredit: null, coordApprox: false,
-      lat: lat, lng: lng, spot: null,
+      tags: const [], source: '', sourceUrl: null, photoCredit: null,
+      image: null, imageAlt: null, imageCredit: null, imageLicense: null, imageSourceUrl: null,
+      coordApprox: false, lat: lat, lng: lng, spot: null,
     );
 
 void main() {

@@ -217,6 +217,27 @@ class _LegendMapScreenState extends State<LegendMapScreen> {
           controller: scrollController,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
+            // 설화 삽화(있으면). 일부는 외부 도구로 만든 AI 그림이라 출처를 함께 밝힙니다.
+            if (lg.image != null && lg.image!.isNotEmpty) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.network(
+                    lg.image!,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (c, child, p) => p == null ? child : _imageFallback(lg),
+                    errorBuilder: (c, e, s) => _imageFallback(lg),
+                  ),
+                ),
+              ),
+              if (lg.imageCredit != null && lg.imageCredit!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('그림: ${lg.imageCredit}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                ),
+              const SizedBox(height: 12),
+            ],
             Row(
               children: [
                 if (lg.badge.isNotEmpty)
@@ -250,6 +271,28 @@ class _LegendMapScreenState extends State<LegendMapScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  // 삽화를 못 받을 때(네트워크 실패·없음) 깔아 두는 테마 색 대체 그림. 태그로 바다·오름·그 밖을 나눕니다.
+  Widget _imageFallback(LegendCard lg) {
+    final sea = lg.tags.contains('바다');
+    final green = lg.tags.contains('오름') || lg.tags.contains('숲') || lg.tags.contains('한라산');
+    final colors = sea
+        ? const [Color(0xFFCCEFEA), Color(0xFF7CC8BF)]
+        : green
+            ? const [Color(0xFFDDEFD2), Color(0xFF9CCB8A)]
+            : const [Color(0xFFFFE4CF), Color(0xFFF3D7B5)];
+    final icon = sea
+        ? Icons.waves
+        : green
+            ? Icons.park
+            : Icons.landscape;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+      ),
+      child: Center(child: Icon(icon, size: 36, color: AppColors.ink.withValues(alpha: 0.35))),
     );
   }
 

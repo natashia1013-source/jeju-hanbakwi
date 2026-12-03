@@ -187,7 +187,11 @@ Map<String, dynamic> legendGuideJson() => {
       'location': '제주시 이도동', 'addr': null,
       'view_points': ['세 구멍', '제단'], 'next': [{'place': '혼인지', 'why': '혼례 장소'}],
       'tags': ['건국', '신화'], 'source': '한국민족문화대백과', 'source_url': null,
-      'photo_credit': null, 'coord_approx': false, 'lat': 33.5, 'lng': 126.53, 'spot': null,
+      'photo_credit': null,
+      'image': 'http://testserver/photos/legends/samseonghyeol.jpg', 'image_alt': '삼성혈 그림',
+      'image_credit': 'Abasaa · 퍼블릭 도메인', 'image_license': '퍼블릭 도메인',
+      'image_source_url': 'https://commons.wikimedia.org/wiki/File:Samseonghyeol_03.JPG',
+      'coord_approx': false, 'lat': 33.5, 'lng': 126.53, 'spot': null,
     },
     {
       'id': 'L02', 'region': '서귀포시', 'type': '전설', 'figures': const [],
