@@ -5,6 +5,7 @@ import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
 import 'package:jeju_hanbakwi/screens/explore_screen.dart';
 import 'package:jeju_hanbakwi/screens/myth/myth_screen.dart';
+import 'package:jeju_hanbakwi/screens/spot_detail_screen.dart';
 import 'package:jeju_hanbakwi/widgets/day_night_background.dart';
 
 import 'support.dart';
@@ -107,6 +108,28 @@ void main() {
     await tester.tap(find.text('다시 시도').last);
     await tester.pumpAndSettle();
     expect(find.text('관광지 1'), findsOneWidget);
+  });
+
+  testWidgets('상세: 카드를 누르면 상세가 열리고, 낮→밤 배경 위 흰 판에 내용이 보인다', (tester) async {
+    // 디자인(배경·흰 판)만 보는 테스트라, 지도는 그리지 않도록 위치 없는 관광지를 씁니다.
+    final j = spotJson(id: 1, title: '관광지 1', indoor: true)
+      ..['lat'] = null
+      ..['lng'] = null;
+    final api = FakeApi(spots: [Spot.fromJson(j)]);
+    await pumpApp(tester, api);
+
+    // 목록의 관광지 카드를 눌러 상세로 들어갑니다.
+    await tester.tap(exploreText('관광지 1'));
+    await tester.pumpAndSettle();
+
+    final detail = find.byType(SpotDetailScreen);
+    expect(detail, findsOneWidget);
+    expect(find.descendant(of: detail, matching: find.byType(DayNightBackground)), findsOneWidget);
+    // 긴 글이 읽히도록 흰 판(SkySheet) 위에 내용을 둡니다.
+    expect(
+      find.descendant(of: find.byType(SkySheet), matching: find.text('이 장소로 일정 짜기')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('내 여행: Supabase 설정이 없으면 안내 문구(앱이 죽지 않음)', (tester) async {

@@ -62,3 +62,25 @@ class SkyPanel extends StatelessWidget {
     );
   }
 }
+
+/// 긴 읽기 화면(상세 등)용 흰 판. 남은 높이를 다 채워, 안의 긴 글이 배경색 위에서도 늘 읽히게 합니다.
+/// 둘레 여백만큼 낮→밤 배경이 테두리처럼 비쳐, 흰 판이 바다 위에 뜬 듯 보입니다.
+class SkySheet extends StatelessWidget {
+  const SkySheet({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: ColoredBox(
+          color: AppColors.surface.withValues(alpha: 0.96),
+          child: child,
+        ),
+      ),
+    );
+  }
+}

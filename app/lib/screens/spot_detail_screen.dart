@@ -5,6 +5,7 @@ import '../app_scope.dart';
 import '../format.dart';
 import '../models/spot.dart';
 import '../theme.dart';
+import '../widgets/day_night_background.dart';
 import '../widgets/login_prompt.dart';
 import '../widgets/spot_image.dart';
 import '../widgets/spot_map.dart';
@@ -98,13 +99,28 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final spot = _spot;
+    // 상단 바는 낮 하늘 색으로 두어, 바로 아래 낮→밤 배경의 맨 위(day-sky)와 이음새 없이 이어집니다.
     return Scaffold(
-      appBar: AppBar(),
-      body: _loading
-          ? const LoadingView()
-          : spot == null
-              ? ErrorView(message: _error ?? '관광지를 찾을 수 없어요.', onRetry: _load)
-              : _content(spot),
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        backgroundColor: AppColors.daySky,
+        foregroundColor: AppColors.ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      // 읽기 중심 화면이라, 낮→밤 배경 위에 흰 판을 깔아 긴 글이 늘 읽히게 합니다(docs/design.md: 낮 영역 카드는 흰 surface).
+      body: DayNightBackground(
+        child: SafeArea(
+          top: false,
+          child: SkySheet(
+            child: _loading
+                ? const LoadingView()
+                : spot == null
+                    ? ErrorView(message: _error ?? '관광지를 찾을 수 없어요.', onRetry: _load)
+                    : _content(spot),
+          ),
+        ),
+      ),
     );
   }
 
