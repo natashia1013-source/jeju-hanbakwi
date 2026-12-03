@@ -40,7 +40,7 @@ export function MythContent() {
 
       <MythHero />
 
-      <MythSection id="packages" tone="sand">
+      <MythSection id="packages">
         <WordReveal text={m.packagesTitle} className="text-3xl font-bold leading-snug md:text-5xl" />
         {state.status === "loading" && <Loading text={m.loading} />}
         {state.status === "error" && <ErrorBox message={state.message} onRetry={retry} />}
@@ -85,7 +85,7 @@ export function MythContent() {
         </ol>
       </MythSection>
 
-      <MythSection id="season" tone="sand">
+      <MythSection id="season">
         <div className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
           <div className="space-y-5">
             <p className="text-sm font-semibold text-muted">{m.seasonLabel}</p>
