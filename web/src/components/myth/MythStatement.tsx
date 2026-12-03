@@ -28,7 +28,8 @@ export function MythStatement() {
     <section
       id="statement"
       ref={ref}
-      className={`scroll-mt-14 transition-colors duration-700 md:h-[180vh] ${dark ? "bg-ink" : "bg-surface"}`}
+      // 절반쯤 지나면 흰색에서 몽환 밤 남색(night)으로. 다음 '제주의 신들'(night→midnight)로 자연스럽게 이어집니다.
+      className={`scroll-mt-14 transition-colors duration-700 md:h-[180vh] ${dark ? "bg-night" : "bg-surface"}`}
     >
       <div className="py-32 md:sticky md:top-14 md:flex md:h-[calc(100vh-3.5rem)] md:items-center md:py-0">
         {/* 좁은 화면은 낱말이 밝아지는 효과가 없어서, 문장 전체가 아래에서 올라오게 합니다. */}

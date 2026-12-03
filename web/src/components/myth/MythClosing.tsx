@@ -6,6 +6,7 @@
 // 그 아래 바닥글에 첫 문장을 한 번 더 두고, 오른쪽에 바로 가기 링크를 둡니다.
 import { useMemo, useRef } from "react";
 import { MYTH_CONTAINER } from "@/components/MythSection";
+import { MythNightSky } from "@/components/myth/MythNightSky";
 import { Reveal } from "@/components/Reveal";
 import { useLang } from "@/hooks/useLang";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
@@ -28,7 +29,8 @@ export function MythClosing({ packages, gods }: { packages: MythPackage[]; gods:
   const showTitle = !desktop || progress > 0.65;
 
   return (
-    <section id="closing" className="scroll-mt-14 bg-ink text-white">
+    <section id="closing" className="relative scroll-mt-14 text-white">
+      <MythNightSky />
       <div ref={ref} className="md:h-[180vh]">
         <div className="py-24 md:sticky md:top-14 md:flex md:h-[calc(100vh-3.5rem)] md:items-center md:py-0">
           <div className={`${MYTH_CONTAINER} relative text-center`}>

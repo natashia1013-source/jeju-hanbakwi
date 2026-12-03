@@ -5,6 +5,7 @@
 // 좁은 화면: 고정하지 않고 신들을 차례대로 쌓습니다. 신 목록은 서버에서 받아 넘겨받습니다.
 import { useRef } from "react";
 import { MYTH_CONTAINER } from "@/components/MythSection";
+import { MythNightSky } from "@/components/myth/MythNightSky";
 import { MythImage } from "@/components/MythImage";
 import { Reveal } from "@/components/Reveal";
 import { useLang } from "@/hooks/useLang";
@@ -27,8 +28,10 @@ export function MythGods({ gods }: { gods: MythGod[] }) {
       ref={ref}
       // 신 한 명당 화면 0.5개 + 처음 들어올 때 여유. 신이 8명이라 한 명당 길게 잡으면 구역이 너무 길어집니다.
       style={desktop ? { height: `${gods.length * 50 + 60}vh` } : undefined}
-      className="scroll-mt-14 bg-ink text-white"
+      // 현무암 검정 대신 몽환 밤바다(night→midnight)+별. 글은 밤 배경 위에 둡니다.
+      className="relative scroll-mt-14 text-white"
     >
+      <MythNightSky />
       <div className="py-24 md:sticky md:top-14 md:flex md:h-[calc(100vh-3.5rem)] md:items-center md:py-0">
         <div className={MYTH_CONTAINER}>
           <p className="text-sm font-semibold text-white/50">{m.godsTitle}</p>
