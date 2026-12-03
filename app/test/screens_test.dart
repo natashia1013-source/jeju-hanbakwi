@@ -4,8 +4,8 @@ import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/auth/auth_service.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
 import 'package:jeju_hanbakwi/screens/explore_screen.dart';
-
 import 'package:jeju_hanbakwi/screens/myth/myth_screen.dart';
+import 'package:jeju_hanbakwi/widgets/day_night_background.dart';
 
 import 'support.dart';
 
@@ -87,6 +87,14 @@ void main() {
     await pumpApp(tester, api);
 
     expect(find.textContaining('조건에 맞는 곳이 없어요'), findsOneWidget);
+  });
+
+  testWidgets('홈: 낮→밤 배경이 깔리고, 오류 안내는 흰 판 위에 보인다', (tester) async {
+    final api = FakeApi(spots: sampleSpots(1), failSpots: true);
+    await pumpApp(tester, api);
+
+    expect(find.descendant(of: find.byType(ExploreScreen), matching: find.byType(DayNightBackground)), findsOneWidget);
+    expect(find.ancestor(of: find.text('다시 시도').last, matching: find.byType(SkyPanel)), findsOneWidget);
   });
 
   testWidgets('탐색: 서버 오류면 안내 문구와 다시 시도 버튼, 누르면 다시 불러온다', (tester) async {

@@ -13,6 +13,7 @@ import '../widgets/login_prompt.dart';
 import '../widgets/spot_card.dart';
 import '../widgets/spot_map.dart';
 import '../widgets/spot_map_3d.dart';
+import '../widgets/day_night_background.dart';
 import '../widgets/state_views.dart';
 import 'spot_detail_screen.dart';
 
@@ -74,15 +75,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: CenteredBody(
-        child: ListenableBuilder(
-          listenable: _controller,
-          builder: (context, _) => Column(
-            children: [
-              _header(),
-              Expanded(child: _body()),
-            ],
+    // 홈 배경은 위(낮)에서 아래(밤)로 흐릅니다. 상태 표시줄 뒤까지 덮도록 SafeArea 바깥에 깝니다.
+    return DayNightBackground(
+      child: SafeArea(
+        child: CenteredBody(
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) => Column(
+              children: [
+                _header(),
+                Expanded(child: _body()),
+              ],
+            ),
           ),
         ),
       ),
@@ -173,10 +177,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
         child: ClipRRect(borderRadius: BorderRadius.circular(AppRadius.card), child: SpotMap3d(url: url)),
       );
     }
-    if (c.loading) return const LoadingView();
-    if (c.error != null) return ErrorView(message: c.error!, onRetry: c.reload);
+    // 안내 문구는 화면 가운데(노을~밤 색)에 걸리므로 흰 판 위에 둡니다.
+    if (c.loading) return const Center(child: SkyPanel(child: LoadingView()));
+    if (c.error != null) return Center(child: SkyPanel(child: ErrorView(message: c.error!, onRetry: c.reload)));
     if (c.items.isEmpty) {
-      return const EmptyView(message: '조건에 맞는 곳이 없어요.\n검색어나 필터를 바꿔 보세요.');
+      return const Center(child: SkyPanel(child: EmptyView(message: '조건에 맞는 곳이 없어요.\n검색어나 필터를 바꿔 보세요.')));
     }
     if (_view == _View.map) {
       return Padding(
@@ -192,7 +197,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Text('총 ${c.total}곳', style: const TextStyle(color: AppColors.muted)),
+            // 바다색 배경 위라 회색 대신 진한 글자로 둡니다.
+            child: Text('총 ${c.total}곳', style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600)),
           ),
         ),
         SliverPadding(
@@ -209,9 +215,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
             itemBuilder: (context, i) => SpotCard(spot: c.items[i], onTap: () => _openDetail(c.items[i])),
           ),
         ),
-        SliverToBoxAdapter(
-          child: LoadMoreFooter(hasMore: c.hasMore, loadingMore: c.loadingMore, onPressed: _loadMore),
-        ),
+        // 맨 아래(밤 색)에 오므로 "더 보기"도 흰 판 위에 둡니다. 더 볼 것이 없으면 판도 그리지 않습니다.
+        if (c.hasMore || c.loadingMore)
+          SliverToBoxAdapter(
+            child: SkyPanel(
+              child: LoadMoreFooter(hasMore: c.hasMore, loadingMore: c.loadingMore, onPressed: _loadMore),
+            ),
+          ),
       ],
     );
   }

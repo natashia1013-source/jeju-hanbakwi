@@ -4,12 +4,32 @@ import 'package:flutter/material.dart';
 class AppColors {
   static const primary = Color(0xFFF26B1D); // 감귤 오렌지: 주요 버튼, 선택된 칩
   static const primaryDark = Color(0xFFD4560F); // 눌림
-  static const secondary = Color(0xFF0F766E); // 바다 틸: 태그, 링크
+  static const secondary = Color(0xFF0E8F86); // 바다 틸: 태그, 링크
   static const ink = Color(0xFF1F2430); // 본문 글자
   static const muted = Color(0xFF6B7280); // 보조 글자
   static const line = Color(0xFFE7E2DA); // 테두리
   static const sand = Color(0xFFFAF7F2); // 페이지 바탕
   static const surface = Color(0xFFFFFFFF); // 카드 바탕
+
+  // 몽환 제주 — 낮에서 밤으로 흐르는 배경과 강조 (규정은 docs/design.md, 웹 globals.css 와 같은 값)
+  static const daySky = Color(0xFFBFE3F5); // 맑은 낮 하늘(맨 위)
+  static const daySky2 = Color(0xFF7FC2E3); // 하늘 아래쪽
+  static const sea = Color(0xFF1FB6AE); // 에메랄드 바다
+  static const twilight = Color(0xFF15577E); // 노을 틸: 낮과 밤을 잇는 구간
+  static const duskDeep = Color(0xFF0F3F63); // 이음 다음의 짙은 바다
+  static const nightSea = Color(0xFF0C2E52); // 밤바다
+  static const night = Color(0xFF0B1F4D); // 밤하늘 남색
+  static const nightDeep = Color(0xFF071634); // 깊은 밤
+  static const midnight = Color(0xFF050C22); // 밤바다 자정(맨 아래)
+  static const star = Color(0xFFE7EEFF); // 찬 별빛
+  static const starWarm = Color(0xFFFFE9C2); // 따뜻한 별빛
+  static const onDark = Color(0xFFEAF1FB); // 밤 영역 본문 글자
+  static const isle = Color(0xFF2F7A5B); // 섬 초록: 주요 강조
+  static const isleSoft = Color(0xFF4E9B77); // 옅은 초록 강조
+  static const gam = Color(0xFFB98A5E); // 빛바랜 감물: 단색 금지, 그라데이션·얼룩결로만
+  static const gamDeep = Color(0xFF9A6E45); // 감물 짙은 자국
+  static const sash = Color(0xFF6E7A54); // 바랜 쑥빛
+  static const cotton = Color(0xFFECE3D2); // 빛바랜 무명
 }
 
 class AppRadius {
