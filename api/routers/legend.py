@@ -15,7 +15,7 @@ router = APIRouter(prefix="/legends", tags=["설화"])
 
 @router.get("", response_model=LegendGuide)
 def legends(request: Request, repo=Depends(get_repo)):
-    """설화 카드 22편 + 패키지 코스 6개. 설화 이름과 같은 관광지가 DB 에 있으면 사진·위치를 붙입니다."""
+    """설화 카드 64편 + 패키지 코스 6개. 설화 이름과 같은 관광지가 DB 에 있으면 사진·위치를 붙입니다."""
     spots = repo.list_by_titles(legend.legend_titles())
     guide = legend.legend_guide(spots)
     for card in guide["legends"]:

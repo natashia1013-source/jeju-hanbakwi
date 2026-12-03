@@ -5,8 +5,9 @@ from services import legend
 
 # ---------- 순수한 계산 ----------
 def test_legend_titles_lists_every_legend():
-    assert len(legend.legend_titles()) == 22
+    assert len(legend.legend_titles()) == 64      # 기존 22 + my-jeju 설화 42 도입
     assert "삼성혈" in legend.legend_titles()
+    assert "용머리해안" in legend.legend_titles()  # 새로 들여온 설화
 
 
 def test_packages_resolve_stop_titles_and_rename_segment_keys():
@@ -34,8 +35,27 @@ def test_legends_endpoint_is_public_and_returns_cards_and_packages(client):
     res = client.get("/legends")
     assert res.status_code == 200          # 로그인 없이 누구나
     body = res.json()
-    assert len(body["legends"]) == 22
+    assert len(body["legends"]) == 64
     assert len(body["packages"]) == 6
+
+
+def test_imported_legend_has_illustration_and_empty_optional_fields(client):
+    # my-jeju 에서 들여온 설화는 삽화가 있고, 관람 포인트·이어지는 곳은 비어 있습니다(가벼운 카드).
+    body = client.get("/legends").json()
+    by_title = {c["title"]: c for c in body["legends"]}
+    yong = by_title["용머리해안"]
+    assert yong["image"].startswith("http") and yong["image"].endswith("/photos/legends/yongmeori.jpg")
+    assert yong["body"] and yong["oneline"]     # 본문·한 줄 소개는 채워짐
+    assert yong["view_points"] == [] and yong["next"] == []
+
+
+def test_imported_placeless_legend_has_no_coordinates(client):
+    # 특정 장소가 없는 이야기(이어도)는 지도 좌표가 없습니다.
+    body = client.get("/legends").json()
+    by_title = {c["title"]: c for c in body["legends"]}
+    ieodo = by_title["이어도"]
+    assert ieodo["lat"] is None and ieodo["lng"] is None
+    assert ieodo["image"]                        # 그래도 삽화는 있음
 
 
 def test_card_matched_to_db_spot_gets_photo_and_location(client):
