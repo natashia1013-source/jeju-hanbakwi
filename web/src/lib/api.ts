@@ -30,6 +30,7 @@ import type {
   CoastTour,
   GlobalGuide,
   LocalGuide,
+  LegendGuide,
   Topic,
 } from "./types";
 
@@ -106,6 +107,9 @@ export const getCoastTour = () => request<CoastTour>("/topics/coast");
 export const getGlobalGuide = (lang: string) => request<GlobalGuide>(`/topics/global${buildQuery({ lang })}`);
 /** month 를 주지 않으면 서버가 이번 달로 봅니다. */
 export const getLocalGuide = (month?: number | null) => request<LocalGuide>(`/topics/local${buildQuery({ month })}`);
+
+// 제주 설화 카드 + 패키지 코스. 기업 주제와 별개의 콘텐츠라 /legends 로 따로 있습니다. 로그인 없이 봅니다.
+export const getLegends = () => request<LegendGuide>("/legends");
 /**
  * aiKey: 설정 화면에 넣은 내 AI 키. 있으면 그 키로, 없으면 서버의 기본 방식으로 일정을 짭니다.
  * token: 로그인 토큰. 함께 보내면 서버가 만든 일정을 "내 여행"에 자동으로 저장합니다(응답의 saved_trip).

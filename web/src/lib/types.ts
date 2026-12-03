@@ -283,3 +283,62 @@ export type LocalGuide = {
   products: LocalProduct[];
   breweries: Brewery[];
 };
+
+// ---------- 제주 설화 (docs/api.md "설화") ----------
+/** 이 설화에서 이어지는 다음 장소·이야기 추천. */
+export type LegendNext = { place: string; why: string };
+/**
+ * 제주 관광지에 얽힌 설화 한 장(사진 속 카드 양식).
+ * 설화는 사실이 아니라 전승입니다. 같은 이름의 관광지가 DB 에 있으면 spot 에 사진·위치가 붙고(없으면 null),
+ * 신규 장소는 coord_approx 가 true(좌표는 대략값)이며 확인한 addr 가 있습니다. lat · lng 는 지도에 찍을 위치(없으면 null).
+ */
+export type LegendCard = {
+  id: string;
+  region: string;
+  type: string; // 신화 · 전설 · 본풀이 · 당신화 · 굿 …
+  figures: string[];
+  title: string;
+  subtitle: string;
+  badge: string;
+  oneline: string;
+  body: string;
+  location: string;
+  addr: string | null;
+  view_points: string[];
+  next: LegendNext[];
+  tags: string[];
+  source: string;
+  source_url: string | null;
+  photo_credit: string | null;
+  coord_approx: boolean | null;
+  lat: number | null;
+  lng: number | null;
+  spot: Spot | null;
+};
+/** 패키지 코스의 경유지 하나(설화 거점). ref 는 LegendCard.id. */
+export type LegendStop = { ref: string; title: string; subtitle: string; type: string };
+/** 경유지 사이 한 구간. mode 가 "배"·"등반"이면 차로 이동이 아니라 drive_est_min 이 없습니다. */
+export type LegendSegment = {
+  from_ref: string;
+  to_ref: string;
+  straight_km: number | null;
+  drive_est_min: number | null;
+  mode: string | null;
+  note: string | null;
+};
+/** 패키지의 차로 이동 합계(배·등반 구간 제외). */
+export type LegendTotal = { straight_km: number; drive_est_min: number; note: string };
+/** 가까운 설화 거점을 동선 순서로 묶은 추천 코스. */
+export type LegendPackage = {
+  id: string;
+  title: string;
+  theme: string;
+  region: string;
+  duration: string;
+  story: string; // 코스에 담긴 이야기 흐름
+  stops: LegendStop[];
+  segments: LegendSegment[];
+  land_total: LegendTotal;
+};
+/** 설화 화면 한 벌 — 카드 + 패키지. */
+export type LegendGuide = { legends: LegendCard[]; packages: LegendPackage[] };

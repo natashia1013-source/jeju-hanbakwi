@@ -4,13 +4,13 @@
 import Link from "next/link";
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import { Landmark, Sparkles } from "lucide-react";
 import { SearchBar } from "@/components/SearchBar";
 import { SpotCard } from "@/components/SpotCard";
 import { ThemeChips } from "@/components/ThemeChips";
 import { WeatherBanner } from "@/components/WeatherBanner";
 import { ErrorBox, Loading } from "@/components/States";
-import { btnPrimary } from "@/components/ui";
+import { btnOutline, btnPrimary } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 import { buildQuery } from "@/lib/format";
 import { getMeta, getSpots, getWeather } from "@/lib/api";
@@ -61,6 +61,19 @@ export default function HomePage() {
         </div>
         <Link href="/planner" className={btnPrimary}>
           일정 짜러 가기
+        </Link>
+      </section>
+
+      <section className="flex flex-col items-start gap-3 rounded-card bg-secondary/10 p-6 md:flex-row md:items-center md:justify-between">
+        <div className="space-y-1">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <Landmark size={20} className="text-secondary" aria-hidden="true" />
+            제주 설화 한 바퀴
+          </h2>
+          <p className="text-sm text-muted">관광지에 얽힌 신화·전설과, 이야기 거점을 동선으로 묶은 패키지 코스를 둘러보세요.</p>
+        </div>
+        <Link href="/legends" className={btnOutline}>
+          설화 보러 가기
         </Link>
       </section>
     </div>
