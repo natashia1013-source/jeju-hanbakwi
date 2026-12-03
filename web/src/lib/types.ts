@@ -310,6 +310,12 @@ export type LegendCard = {
   source: string;
   source_url: string | null;
   photo_credit: string | null;
+  // 설화 삽화(서버가 /photos/legends 로 제공). 없으면 null → 대체 그림. AI 그림은 image_credit 로 알림.
+  image: string | null;
+  image_alt: string | null;
+  image_credit: string | null;
+  image_license: string | null;
+  image_source_url: string | null;
   coord_approx: boolean | null;
   lat: number | null;
   lng: number | null;

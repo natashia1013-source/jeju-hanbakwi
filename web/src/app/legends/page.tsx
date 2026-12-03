@@ -106,15 +106,20 @@ function LegendMap({ legends }: { legends: LegendCard[] }) {
 }
 
 function LegendCardView({ lg }: { lg: LegendCard }) {
-  const photo = lg.spot; // DB 에 같은 이름의 관광지가 있으면 그 사진, 없으면 테마 색 대체 그림
+  // 삽화를 먼저, 없으면 DB 관광지 사진, 그것도 없으면 테마 색 대체 그림.
+  const imageUrl = lg.image ?? lg.spot?.image_url ?? null;
   return (
     <article className={`${card} flex h-full flex-col overflow-hidden`}>
       <SpotImage
-        imageUrl={photo?.image_url ?? null}
+        imageUrl={imageUrl}
         title={lg.title}
         tags={lg.tags}
         className="aspect-video w-full"
       />
+      {lg.image && lg.image_credit && (
+        // 사진으로 오해하지 않게 삽화 출처를 밝힙니다(일부는 AI 생성 그림).
+        <p className="px-5 pt-1.5 text-xs text-muted">그림: {lg.image_credit}</p>
+      )}
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
           <span className="rounded-pill bg-secondary px-2.5 py-0.5 text-white">{lg.badge}</span>
@@ -135,13 +140,15 @@ function LegendCardView({ lg }: { lg: LegendCard }) {
           {lg.coord_approx && <p className="text-xs text-muted">※ 관광지와 짝이 없어 위치는 대략값입니다.</p>}
         </Block>
 
-        <Block title="② 관람 포인트">
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-            {lg.view_points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-        </Block>
+        {lg.view_points.length > 0 && (
+          <Block title="② 관람 포인트">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+              {lg.view_points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          </Block>
+        )}
 
         {lg.next.length > 0 && (
           <Block title="③ 이어지는 곳 · 다른 이야기">
