@@ -10,6 +10,36 @@ from transform import to_spot_row
 SAMPLE = Path(__file__).parent.parent / "data" / "sample_spots.json"
 
 
+def _myth_story(order, story_id, title, kind, hero, place, keywords, area=None, caution=None):
+    return {
+        "id": story_id, "sort_order": order, "title": title, "kind": kind, "hero": hero,
+        "place": place, "region": "제주시" if place else None, "area": area,
+        "summary": f"{title} 요약", "story": f"{title} 줄거리", "keywords": keywords,
+        "public_title": None, "image_url": f"/myth/stories/{story_id}.jpg", "image_alt": "삽화",
+        "image_credit": "AI 생성 그림", "image_license": None, "image_source_url": None,
+        "sources": [{"title": "지역N문화 문화지도(제주)", "url": "https://www.nculture.org/map/cultureMap.do"}],
+        "caution": caution,
+    }
+
+
+MYTH_STORIES = [
+    _myth_story(2, "samseong", "탐라를 연 삼성신화", "본풀이", "고·양·부 삼신인", "삼성혈", ["탐라", "건국"], "제주시"),
+    _myth_story(1, "seolmundae", "섬을 빚은 설문대할망", "전설", "설문대할망", "제주돌문화공원", ["창조", "거인", "오름"], "동부"),
+    _myth_story(3, "yeongdeung", "바람의 여신 영등할망", "민속신앙", "영등할망", "칠머리당", ["바람", "바다"], "제주시", "예를 지키며 방문해요"),
+    _myth_story(4, "chogong", "초공본풀이", "본풀이", "자지명왕아기", None, ["무조신"]),
+]
+
+MYTH_PACKAGES = [
+    {"id": "samseong", "sort_order": 2, "title": "탐라 개국 신화 여행", "myth": "고·양·부 삼신인", "nights": 1, "price": 219000, "summary": "탐라의 시작", "season": None, "days": [{"day": 1, "title": "첫날", "stops": [{"time": "오후", "place": "삼성혈", "story": "세 신인의 이야기"}]}]},
+    {"id": "seolmundae", "sort_order": 1, "title": "설문대할망 창조 신화 길", "myth": "설문대할망", "nights": 2, "price": 389000, "summary": "섬을 만든 이야기", "season": None, "days": [{"day": 1, "title": "첫날", "stops": [{"time": "오후", "place": "제주돌문화공원", "story": "창조 이야기"}]}]},
+]
+
+MYTH_GODS = [
+    {"id": "seolmundae", "sort_order": 1, "name": "설문대할망", "role": "섬을 빚은 거인 여신", "story": "창조 이야기", "places": ["제주돌문화공원"]},
+    {"id": "yeongdeung", "sort_order": 2, "name": "영등할망", "role": "바람의 여신", "story": "바다 이야기", "places": ["칠머리당"]},
+]
+
+
 class FakeRepo:
     def __init__(self):
         raw = json.loads(SAMPLE.read_text(encoding="utf-8"))
@@ -78,6 +108,20 @@ class FakeRepo:
             return None
         spot.update(changes)
         return spot
+
+    # ---------- 신화 여행 ----------
+    def list_myth_stories(self, kind=None, area=None):
+        rows = sorted((dict(row) for row in MYTH_STORIES), key=lambda row: row["sort_order"])
+        return [row for row in rows if (kind is None or row["kind"] == kind) and (area is None or row["area"] == area)]
+
+    def get_myth_story(self, story_id):
+        return next((dict(row) for row in MYTH_STORIES if row["id"] == story_id), None)
+
+    def list_myth_packages(self):
+        return sorted((dict(row) for row in MYTH_PACKAGES), key=lambda row: row["sort_order"])
+
+    def list_myth_gods(self):
+        return sorted((dict(row) for row in MYTH_GODS), key=lambda row: row["sort_order"])
 
     # ---------- 찜 ----------
     def list_favorites(self, user_id, before_id=None, size=20):

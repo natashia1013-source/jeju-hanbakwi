@@ -22,3 +22,7 @@ SIDE_CATEGORIES = PLACE_CATEGORIES + FOOD_CATEGORIES
 
 # 일정의 시간대
 TIMES = ["오전", "점심", "오후", "저녁"]
+
+# 신화 여행 화면과 DB 검사 조건이 함께 쓰는 선택지입니다.
+MYTH_KINDS = ["본풀이", "전설", "민속신앙"]
+MYTH_AREAS = ["제주시", "동부", "서부", "서귀포", "한라산"]

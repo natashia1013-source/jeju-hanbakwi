@@ -415,6 +415,19 @@ GET /spots?size=20&cursor=60    → { "items": [61번 ~ 79번], "next_cursor": n
 - `products` 는 `month` 에 제철인 것(`in_season` = true)이 앞에 옵니다.
 - `breweries` 의 위치는 마을 수준의 대략 값입니다. 화면은 `notice` 를 반드시 함께 보여 줍니다.
 
+## 신화 여행 (`/myth`)
+
+기존 신화 여행 화면이 사용하는 읽기 전용 주소입니다. 모두 로그인 없이 사용할 수 있으며 화면에 보여 줄 순서로 응답합니다.
+
+- `GET /myth/stories?kind=&area=&q=` → `{ "items": [MythStory, ...], "total": 62 }`
+- `GET /myth/stories/{id}` → `MythStory` (없으면 `404`)
+- `GET /myth/packages` → `[MythPackage, ...]`
+- `GET /myth/gods` → `[MythGod, ...]`
+
+`kind`는 `본풀이`·`전설`·`민속신앙`, `area`는 `제주시`·`동부`·`서부`·`서귀포`·`한라산`만 받으며 다른 값은 `422`입니다. `q`는 제목·주인공·장소·낱말에서 띄어쓰기를 무시하고 찾습니다.
+
+`MythStory`에는 `id`, `title`, `kind`, `hero`, `place`, `region`, `area`, `summary`, `story`, `keywords`, `public_title`, 그림 정보, `sources`, `caution`이 들어갑니다. 특정 장소나 권역, 그림, 유의점이 없으면 해당 값은 `null`일 수 있습니다.
+
 ## 설화 (routers/legend.py)
 
 제주 관광지에 얽힌 신화·전설을 사진 속 카드 양식으로 모으고, 가까운 거점을 동선 순서로 묶은 추천 코스를 함께 줍니다. 자료는 `data/topic_legend.json`(설화 64편 + 패키지 6개). 이 중 42편은 my-jeju 설화 라인에서 들여온 것으로, 삽화는 있지만 관람 포인트·이어지는 곳은 비어 있을 수 있습니다. 설화는 사실이 아니라 **전승**이며, 신규 장소의 좌표·거리는 **대략값**입니다. 누구나 볼 수 있습니다.

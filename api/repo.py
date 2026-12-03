@@ -103,6 +103,26 @@ class SupabaseRepo:
         result = query.limit(1).execute()
         return result.data[0] if result.data else None
 
+    # ---------- 신화 여행 ----------
+    def list_myth_stories(self, kind: str | None = None, area: str | None = None):
+        """신화 이야기를 화면 순서대로 돌려줍니다."""
+        query = self.db.table("myth_stories").select("*")
+        if kind:
+            query = query.eq("kind", kind)
+        if area:
+            query = query.eq("area", area)
+        return query.order("sort_order").execute().data
+
+    def get_myth_story(self, story_id: str):
+        result = self.db.table("myth_stories").select("*").eq("id", story_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def list_myth_packages(self):
+        return self.db.table("myth_packages").select("*").order("sort_order").execute().data
+
+    def list_myth_gods(self):
+        return self.db.table("myth_gods").select("*").order("sort_order").execute().data
+
     def add_spot(self, row: dict):
         return self.db.table("spots").insert(row).execute().data[0]
 

@@ -4,6 +4,15 @@
 import { resolveApiUrl } from "./apiUrl";
 import { detailText } from "./errorDetail";
 import { buildQuery, spotsQuery } from "./format";
+import type { MythGod, MythPackage } from "./myth-packages";
+import {
+  MYTH_AREAS,
+  MYTH_KINDS,
+  type MythArea,
+  type MythKind,
+  type MythSource,
+  type MythStory,
+} from "./myth-stories";
 import type {
   AdminSpot,
   AdminSpotPage,
@@ -59,7 +68,7 @@ export function errorMessage(error: unknown): string {
 // 모든 요청이 지나가는 한 곳. token 이 있으면 Authorization 헤더를, aiKey 가 있으면 X-Gemini-Key 헤더를 붙입니다.
 async function request<T>(
   path: string,
-  options: { method?: string; body?: unknown; token?: string | null; aiKey?: string | null } = {},
+  options: { method?: string; body?: unknown; token?: string | null; aiKey?: string | null; signal?: AbortSignal } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
@@ -72,6 +81,7 @@ async function request<T>(
       method: options.method ?? "GET",
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: options.signal,
     });
   } catch {
     // 서버가 꺼져 있거나 주소가 틀리면 fetch 자체가 실패합니다.
@@ -110,6 +120,72 @@ export const getLocalGuide = (month?: number | null) => request<LocalGuide>(`/to
 
 // 제주 설화 카드 + 패키지 코스. 기업 주제와 별개의 콘텐츠라 /legends 로 따로 있습니다. 로그인 없이 봅니다.
 export const getLegends = () => request<LegendGuide>("/legends");
+
+type ApiMythStory = {
+  id: string;
+  title: string;
+  kind: string;
+  hero: string;
+  place: string | null;
+  region: string | null;
+  summary: string;
+  story: string;
+  keywords: string[];
+  public_title: string | null;
+  image_url: string | null;
+  image_alt: string;
+  image_credit: string | null;
+  image_license: string | null;
+  image_source_url: string | null;
+  area?: string | null;
+  sources?: MythSource[] | null;
+  caution?: string | null;
+};
+
+type ApiMythPackage = Omit<MythPackage, "season"> & { season: string | null };
+
+function toMythStory(raw: ApiMythStory): MythStory {
+  const kind = (MYTH_KINDS as readonly string[]).includes(raw.kind) ? (raw.kind as MythKind) : "전설";
+  const region = raw.region === "제주시" || raw.region === "서귀포시" ? raw.region : null;
+  const area = (MYTH_AREAS as readonly string[]).includes(raw.area ?? "") ? (raw.area as MythArea) : null;
+  return {
+    id: raw.id,
+    title: raw.title,
+    kind,
+    hero: raw.hero,
+    place: raw.place,
+    region,
+    area,
+    sources: raw.sources ?? [],
+    caution: raw.caution ?? null,
+    summary: raw.summary,
+    story: raw.story,
+    keywords: raw.keywords ?? [],
+    publicTitle: raw.public_title,
+    image: {
+      src: raw.image_url ?? "",
+      alt: raw.image_alt,
+      credit: raw.image_credit ?? "",
+      license: raw.image_license ?? "",
+      sourceUrl: raw.image_source_url,
+    },
+  };
+}
+
+export type MythData = { stories: MythStory[]; packages: MythPackage[]; gods: MythGod[] };
+
+export async function fetchMythData(signal?: AbortSignal): Promise<MythData> {
+  const [stories, packages, gods] = await Promise.all([
+    request<{ items: ApiMythStory[] }>("/myth/stories", { signal }),
+    request<ApiMythPackage[]>("/myth/packages", { signal }),
+    request<MythGod[]>("/myth/gods", { signal }),
+  ]);
+  return {
+    stories: stories.items.map(toMythStory),
+    packages: packages.map((row) => ({ ...row, season: row.season ?? undefined })),
+    gods,
+  };
+}
 /**
  * aiKey: 설정 화면에 넣은 내 AI 키. 있으면 그 키로, 없으면 서버의 기본 방식으로 일정을 짭니다.
  * token: 로그인 토큰. 함께 보내면 서버가 만든 일정을 "내 여행"에 자동으로 저장합니다(응답의 saved_trip).

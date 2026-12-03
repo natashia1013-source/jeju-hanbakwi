@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Building2,
+  BookOpen,
   Compass,
   Heart,
   Home,
@@ -23,6 +24,7 @@ const ICONS: Record<NavItem["icon"], LucideIcon> = {
   compass: Compass,
   sparkles: Sparkles,
   building: Building2,
+  book: BookOpen,
   heart: Heart,
   shield: Shield,
 };
@@ -93,7 +95,7 @@ export function Header() {
       <nav
         aria-label="하단 메뉴"
         className={`fixed inset-x-0 bottom-0 z-40 grid border-t border-line bg-surface md:hidden ${
-          items.length === 6 ? "grid-cols-6" : "grid-cols-5"
+          items.length === 7 ? "grid-cols-7" : items.length === 6 ? "grid-cols-6" : "grid-cols-5"
         }`}
       >
         {items.map((item) => {

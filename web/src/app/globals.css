@@ -14,6 +14,9 @@
   --color-sand: #faf7f2; /* 페이지 바탕 */
   --color-surface: #ffffff; /* 카드 바탕 */
 
+  --animate-intro: intro-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pop: pop-in 0.16s ease-out both;
+
   --radius-card: 16px;
   --radius-pill: 999px;
 
@@ -25,6 +28,23 @@ body {
   background: var(--color-sand);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  to { opacity: 1; transform: none; }
 }
 
 /* 키보드로 이동할 때 포커스가 항상 보이게 합니다(접근성). */

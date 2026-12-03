@@ -44,6 +44,68 @@ class Meta(BaseModel):
     food_categories: list[str] = []   # 추천 식당 분류(한식 · 해산물 …). 골랐을 때만 목록에 나옵니다
 
 
+class MythSource(BaseModel):
+    title: str
+    url: str | None = None
+
+
+class MythStory(BaseModel):
+    id: str
+    title: str
+    kind: str
+    hero: str
+    place: str | None = None
+    region: str | None = None
+    summary: str = ""
+    story: str = ""
+    keywords: list[str] = []
+    public_title: str | None = None
+    image_url: str | None = None
+    image_alt: str = ""
+    image_credit: str | None = None
+    image_license: str | None = None
+    image_source_url: str | None = None
+    area: str | None = None
+    sources: list[MythSource] = []
+    caution: str | None = None
+
+
+class MythStoryList(BaseModel):
+    items: list[MythStory]
+    total: int
+
+
+class MythStop(BaseModel):
+    time: str
+    place: str
+    story: str
+
+
+class MythDay(BaseModel):
+    day: int
+    title: str
+    stops: list[MythStop]
+
+
+class MythPackage(BaseModel):
+    id: str
+    title: str
+    myth: str
+    nights: int
+    price: int
+    summary: str = ""
+    season: str | None = None
+    days: list[MythDay]
+
+
+class MythGod(BaseModel):
+    id: str
+    name: str
+    role: str = ""
+    story: str = ""
+    places: list[str] = []
+
+
 class WeatherDay(BaseModel):
     date: dt.date
     label: str
