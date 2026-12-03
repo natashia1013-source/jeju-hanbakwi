@@ -5,6 +5,7 @@
 """
 
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,6 +26,8 @@ class Settings:
     # AI (없으면 규칙으로 일정을 짭니다)
     gemini_api_key = _env("GEMINI_API_KEY")
     gemini_model = _env("GEMINI_MODEL", "gemini-3.8-flash")
+    gemini_chat_model = _env("GEMINI_CHAT_MODEL") or "gemini-3.1-flash-lite"
+    chat_key_pattern = re.compile(r"[A-Za-z0-9_.-]{20,200}")
 
     # 한국관광공사 TourAPI (데이터 가져오기 도구에서만 씁니다)
     tour_api_key = _env("TOUR_API_KEY")

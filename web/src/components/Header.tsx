@@ -13,7 +13,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
-import { ADMIN_NAV_ITEM, BRAND, NAV_ITEMS } from "@/lib/brand";
+import { ADMIN_NAV_ITEM, BRAND, CHAT, NAV_ITEMS } from "@/lib/brand";
 import { useAuth } from "./AuthProvider";
 
 type NavItem = (typeof NAV_ITEMS)[number] | typeof ADMIN_NAV_ITEM;
@@ -71,6 +71,10 @@ export function Header() {
               })}
             </nav>
             {/* 설정은 모든 폭에서 오른쪽 위 톱니바퀴로 엽니다(아래 탭의 칸 수를 늘리지 않으려고). */}
+            <Link href="/guide" aria-current={isActive(pathname, "/guide") ? "page" : undefined}
+              className="rounded-pill px-3 py-2 text-sm font-semibold text-primary hover:bg-sand">
+              {CHAT.name}
+            </Link>
             <Link
               href="/settings"
               aria-label="설정"

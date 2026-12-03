@@ -413,3 +413,13 @@ GET /spots?size=20&cursor=60    → { "items": [61번 ~ 68번], "next_cursor": n
 - `flowers` 는 꽃술의 꽃 세 가지입니다. `in_bloom` 은 `month` 에 피는지. 순서는 바뀌지 않습니다.
 - `products` 는 `month` 에 제철인 것(`in_season` = true)이 앞에 옵니다.
 - `breweries` 의 위치는 마을 수준의 대략 값입니다. 화면은 `notice` 를 반드시 함께 보여 줍니다.
+
+## 제주신화 챗봇
+
+사용 전에 Supabase에 `supabase/migrations/005_chat_usage.sql`을 적용하고 `api/.env`의 `GEMINI_API_KEY`를 설정합니다. 기본 모델은 `gemini-3.1-flash-lite`이며 `GEMINI_CHAT_MODEL`로 바꿀 수 있습니다. 신화·학습용 패키지 자료는 `api/data/chat_catalog.json`에서 관리하고, 관광지 상세 정보와 ID는 기존 `spots`를 조회합니다.
+
+- `POST /agent/chat`은 구글 로그인 토큰이 필요합니다. 본문은 `{"messages":[{"role":"user","text":"설문대할망을 알려 줘"}]}` 모양입니다. 사용자와 AI 발화를 교대로 최대 9개, 발화당 최대 2,000자로 보내고 마지막은 사용자 질문이어야 합니다.
+- 서버 키 이용은 계정당 3회입니다. 서버가 Gemini 호출을 시작할 때 횟수를 차감하며, 호출 중 오류가 나도 사용 요청으로 기록합니다. 계정당 15초에 한 번 요청할 수 있습니다. 이후에는 `X-Gemini-Key` 헤더로 본인 키를 보낼 수 있습니다.
+- 응답은 `{answer, cards, itinerary}`입니다. 카드에는 `kind`(myth·spot·package), `id`, `title`, `summary`, `url`이 있습니다. AI 자유 일정의 각 항목은 `{day, spots}`입니다.
+- `403`은 이용 정지, `402`는 무료 횟수 소진, `429`는 호출 제한, `422`는 입력 또는 키 오류, `503`은 서버 키·저장소 오류, `502`는 Gemini 응답 오류, `504`는 응답 지연입니다.
+- `GET /agent/chat/packages/{package_id}`는 공개 학습용 패키지의 카드, `theme`, `itinerary`를 반환합니다. 판매 가격은 제공하지 않습니다. 모르는 ID는 `404`입니다. 이 주소들은 웹 챗봇에서 사용합니다.

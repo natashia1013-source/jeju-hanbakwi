@@ -196,6 +196,11 @@ class SupabaseRepo:
         return result.data[0] if result.data else None
 
     # ---------- AI 사용량 ----------
+    def reserve_chat_request(self, user_id: str, personal_key: bool) -> str:
+        return self.db.rpc(
+            "reserve_chat_request", {"p_user_id": user_id, "p_personal_key": personal_key}
+        ).execute().data
+
     def add_ai_usage(self, row: dict) -> None:
         """일정 짜기 한 번을 한 줄로 적습니다. (요청 글 · 일정 내용 · 키는 적지 않습니다)"""
         self.db.table("ai_usage").insert(row).execute()

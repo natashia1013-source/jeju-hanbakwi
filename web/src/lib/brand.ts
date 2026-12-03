@@ -21,3 +21,28 @@ export const NAV_ITEMS = [
 
 // 관리자(/me 의 is_admin)에게만 메뉴 끝에 더해 보이는 항목. 숨기는 것은 편의일 뿐, 막는 일은 서버가 합니다.
 export const ADMIN_NAV_ITEM = { href: "/admin", label: "관리자", icon: "shield" } as const;
+export const CHAT = {
+  name: "제주신화 가이드",
+  description: "제주 설화에서 시작해 관광지, 학습용 패키지, 나만의 여행 일정을 찾아보세요.",
+  prompts: ["설문대할망은 누구예요?", "학습용 패키지를 비교해 줘", "가족 4명이 2일 동안 갈 신화 여행을 짜 줘"],
+  history: "대화 기록",
+  you: "나",
+  freePlan: "AI 자유 일정",
+  waiting: "제주 여행 자료를 확인하고 있어요…",
+  question: "여행 질문",
+  send: "보내기",
+  key: "내 Gemini API 키",
+  invalidKey: "Gemini API 키 형식을 확인해 주세요.",
+  loginLoading: "로그인 상태를 확인하고 있어요…",
+  loginHint: "구글로 로그인하면 질문을 3회 무료로 보낼 수 있어요.",
+  loginUnavailable: "로그인 연결을 확인한 뒤 챗봇을 이용해 주세요.",
+  login: "구글로 로그인",
+  source: "신화 출처 보기",
+  details: "상세 보기",
+  kinds: { myth: "제주신화", spot: "관광지", package: "학습용 패키지" },
+  day: (day: number) => `${day}일차`,
+  noSpots: "등록된 관광지가 없어요.",
+  noPackage: "등록된 패키지를 찾을 수 없어요.",
+  price: "가격 미등록",
+  back: "제주신화 가이드로 돌아가기",
+} as const;

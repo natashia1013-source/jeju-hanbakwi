@@ -2,6 +2,7 @@
 // 화면은 fetch 를 직접 부르지 않고 여기 함수만 씁니다. 새 서버 주소를 쓰려면 여기에 함수를 하나 더하세요.
 // 주소·응답 모양은 docs/api.md 를 따릅니다.
 import { resolveApiUrl } from "./apiUrl";
+import type { ChatMessage, ChatPackage, ChatReply } from "./chat";
 import { detailText } from "./errorDetail";
 import { buildQuery, spotsQuery } from "./format";
 import type {
@@ -94,6 +95,10 @@ async function request<T>(
 
 // ---------- 로그인 없이 쓰는 주소 ----------
 export const getMeta = () => request<Meta>("/meta");
+export const getChatPackage = (id: string) =>
+  request<ChatPackage>(`/agent/chat/packages/${encodeURIComponent(id)}`);
+export const sendChat = (messages: ChatMessage[], token: string, aiKey: string) =>
+  request<ChatReply>("/agent/chat", { method: "POST", token, aiKey, body: { messages } });
 export const getSpots = (params: SpotsParams = {}) => request<SpotList>(`/spots${spotsQuery(params)}`);
 export const getSpot = (id: number | string) => request<Spot>(`/spots/${id}`);
 /** 이 장소에서 가까운 추천 식당(가까운 순). */

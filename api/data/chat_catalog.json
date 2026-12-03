@@ -1,0 +1,54 @@
+{
+  "myths": [
+    {
+      "id": "seolmundae",
+      "title": "설문대할망",
+      "summary": "설문대할망은 제주 곳곳의 지형을 만들었다고 전해지는 거인 여성신입니다. 전승에 따라 세부 줄거리가 다릅니다.",
+      "url": "https://www.jeju.go.kr/jedu/archive/jeju.htm?act=view&seq=205",
+      "places": [
+        "제주돌문화공원",
+        "한라산 어리목 탐방로"
+      ]
+    },
+    {
+      "id": "jacheongbi",
+      "title": "자청비와 세경본풀이",
+      "summary": "세경본풀이의 자청비는 제주 농경의 신으로 전해집니다. 제주 메밀에 얽힌 이야기에도 등장합니다.",
+      "url": "https://agri.jeju.go.kr/jadx/web/agriBbs/agrmngNotice/ebookNewsList.do?baSeq=42884&mode=ebookNewsDtl&pageIndex=1",
+      "places": [
+        "성읍민속마을",
+        "제주민속촌"
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "id": "stone-story",
+      "title": "설문대할망과 제주의 돌",
+      "summary": "설문대할망 이야기와 화산섬 풍경을 만나는 학습용 코스입니다.",
+      "myth": "seolmundae",
+      "theme": "제주신화 · 자연 · 걷기",
+      "itinerary": [
+        [
+          "제주돌문화공원"
+        ],
+        [
+          "한라산 어리목 탐방로"
+        ]
+      ]
+    },
+    {
+      "id": "village-story",
+      "title": "자청비와 제주 민속 마을",
+      "summary": "자청비 이야기에서 출발해 제주 전통 생활을 살펴보는 학습용 코스입니다.",
+      "myth": "jacheongbi",
+      "theme": "제주신화 · 민속 · 가족",
+      "itinerary": [
+        [
+          "성읍민속마을",
+          "제주민속촌"
+        ]
+      ]
+    }
+  ]
+}
