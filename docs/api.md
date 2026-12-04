@@ -422,4 +422,4 @@ GET /spots?size=20&cursor=60    → { "items": [61번 ~ 68번], "next_cursor": n
 - 서버 키 이용은 계정당 3회입니다. 서버가 Gemini 호출을 시작할 때 횟수를 차감하며, 호출 중 오류가 나도 사용 요청으로 기록합니다. 계정당 15초에 한 번 요청할 수 있습니다. 이후에는 `X-Gemini-Key` 헤더로 본인 키를 보낼 수 있습니다.
 - 응답은 `{answer, cards, itinerary}`입니다. 카드에는 `kind`(myth·spot·package), `id`, `title`, `summary`, `url`이 있습니다. AI 자유 일정의 각 항목은 `{day, spots}`입니다.
 - `403`은 이용 정지, `402`는 무료 횟수 소진, `429`는 호출 제한, `422`는 입력 또는 키 오류, `503`은 서버 키·저장소 오류, `502`는 Gemini 응답 오류, `504`는 응답 지연입니다.
-- `GET /agent/chat/packages/{package_id}`는 공개 학습용 패키지의 카드, `theme`, `itinerary`를 반환합니다. 판매 가격은 제공하지 않습니다. 모르는 ID는 `404`입니다. 이 주소들은 웹 챗봇에서 사용합니다.
+- `GET /agent/chat/packages/{package_id}`는 공개 학습용 패키지의 카드, `theme`, `itinerary`를 반환합니다. 판매 가격은 제공하지 않습니다. 모르는 ID는 `404`입니다. 이 주소들은 웹과 Flutter 앱의 제주신화 가이드에서 사용합니다.

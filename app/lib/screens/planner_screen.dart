@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../brand.dart';
 import '../controllers/planner_controller.dart';
 import '../theme.dart';
 import '../widgets/login_prompt.dart';
 import '../widgets/plan_result_view.dart';
 import '../widgets/state_views.dart';
 import '../widgets/title_dialog.dart';
+import 'chat_screen.dart';
 import 'settings_screen.dart';
 import 'spot_detail_screen.dart';
 
@@ -127,6 +129,12 @@ class _PlannerScreenState extends State<PlannerScreen> {
               onPressed: () => SettingsScreen.open(context),
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: () => ChatScreen.open(context),
+          icon: const Icon(Icons.chat_outlined),
+          label: const Text(Brand.chatName),
         ),
         const SizedBox(height: 16),
         TextField(

@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../models/chat.dart';
 import '../models/cursor_page.dart';
 import '../models/itinerary.dart';
 import '../models/spot.dart';
@@ -48,6 +49,21 @@ class ApiClient {
         baseUrl = baseUrl ?? Config.apiUrl;
 
   // ---- 공개 주소 ----
+
+  Future<ChatReply> sendChat(List<Map<String, String>> messages) async {
+    final key = aiKeyProvider?.call();
+    final json = await _send(
+      'POST',
+      '/agent/chat',
+      body: {'messages': messages},
+      headers: key == null || key.isEmpty ? null : {'X-Gemini-Key': key},
+    ) as Map<String, dynamic>;
+    return ChatReply.fromJson(json);
+  }
+
+  Future<ChatPackage> getChatPackage(String id) async => ChatPackage.fromJson(
+    await _get('/agent/chat/packages/${Uri.encodeComponent(id)}') as Map<String, dynamic>,
+  );
 
   Future<Meta> getMeta() async => Meta.fromJson(await _get('/meta') as Map<String, dynamic>);
 

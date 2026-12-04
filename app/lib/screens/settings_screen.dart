@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../app_scope.dart';
+import '../brand.dart';
 import '../theme.dart';
 import '../widgets/usage_panel.dart';
 
@@ -91,9 +92,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text('내 AI 키', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               const Text(
-                '내 Gemini 키를 넣으면 AI 플래너가 그 키로 일정을 짭니다. 넣지 않으면 지금처럼 서비스의 기본 방식으로 짭니다.\n'
-                '키는 이 기기에만 저장되고, 일정을 짤 때만 서버로 보내집니다. 서버는 키를 저장하지 않습니다.\n'
-                '키는 Google AI Studio 의 API keys 화면에서 만들 수 있습니다.',
+                Brand.aiKeyDescription,
                 style: TextStyle(color: AppColors.muted, height: 1.6),
               ),
               const SizedBox(height: 16),

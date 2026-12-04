@@ -33,6 +33,8 @@ class AuthService extends ChangeNotifier {
   /// API 요청의 `Authorization: Bearer` 에 넣을 토큰.
   String? get accessToken => _session?.accessToken;
 
+  String? get userId => _session?.user.id;
+
   String? get email => _session?.user.email;
 
   /// Supabase.initialize 가 끝난 뒤에 불러 주세요.
