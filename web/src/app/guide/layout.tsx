@@ -38,8 +38,8 @@ function Conversation({ token }: { token: string }) {
       <div role="log" aria-label={CHAT.history} className="space-y-4">
         {turns.map(({ question, reply }, index) => (
           <div key={index} className="space-y-2">
-            <div className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-card bg-sand p-4">
-              <p className="text-xs font-semibold text-muted">{CHAT.you}</p>{question}
+            <div className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-card bg-day-sky p-4 text-ocean-ink">
+              <p className="text-xs font-semibold">{CHAT.you}</p>{question}
             </div>
             <div className={`${card} space-y-3 p-4`}>
               <p className="text-xs font-semibold text-primary">{CHAT.name}</p>
@@ -81,9 +81,9 @@ function Guide() {
   const canLogin = canProceedWithConsent(agreed);
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <header className="space-y-2">
+      <header className="space-y-2 rounded-card bg-midnight p-5 text-star md:p-8">
         <h1 className="text-3xl font-extrabold">{CHAT.name}</h1>
-        <p className="text-muted">{CHAT.description}</p>
+        <p className="text-star/85">{CHAT.description}</p>
       </header>
       {loading ? <Loading text={CHAT.loginLoading} /> : token ? <Conversation key={userId} token={token} /> : (
         <div className={`${card} space-y-4 p-5`}>
@@ -142,7 +142,9 @@ export default function GuideLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
     <>
-      <div hidden={pathname !== "/guide"}><Guide /></div>
+      <div hidden={pathname !== "/guide"} className="island-guide bg-island-sky px-4 pb-16 pt-10 md:pt-16">
+        <Guide />
+      </div>
       {children}
     </>
   );

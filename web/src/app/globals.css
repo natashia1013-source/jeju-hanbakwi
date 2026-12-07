@@ -97,7 +97,7 @@ main :is(h1, h2) {
 }
 
 /* 탐색 배경과 바닥글 사이에 기본 배경색이 드러나지 않게 합니다. */
-main:has(.island-explore) + footer {
+main:has(.island-explore, .island-guide:not([hidden])) + footer {
   margin-top: 0;
 }
 

@@ -10,6 +10,7 @@ class AppColors {
   static const line = Color(0xFFE7E2DA); // 테두리
   static const sand = Color(0xFFFAF7F2); // 페이지 바탕
   static const daySky = Color(0xFFC7E5F4);
+  static const islandSky = Color(0xFFCFDFEA);
   static const daySkyDeep = Color(0xFF92D5F7);
   static const twilight = Color(0xFF416D86);
   static const night = Color(0xFF31487C);

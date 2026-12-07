@@ -19,7 +19,7 @@ export function SiteHeader() {
   const scrolled = useScrolled();
   const [darkPage, setDarkPage] = useState<string | null>(null);
   const { lang, t } = useLang();
-  const hasIslandBackground = pathname === "/home" || pathname === "/explore" || pathname === "/myth";
+  const hasIslandBackground = pathname === "/home" || pathname === "/explore" || pathname === "/myth" || pathname === "/guide";
   const background = hasIslandBackground ? "bg-island-sky" : "bg-day-sky";
   const scrolledBackground = hasIslandBackground ? "bg-transparent backdrop-blur-md" : "bg-day-sky";
   const lightText = scrolled && darkPage === pathname;
