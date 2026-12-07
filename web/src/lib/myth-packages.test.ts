@@ -1,4 +1,11 @@
 import { describe, expect, it } from "vitest";
+import {
+  STARTER_TEMPLATES,
+  autoFillDaysByRegion,
+  createPlanFromTemplate,
+  formatItineraryText,
+  resizePackageDays,
+} from "./myth-package-builder";
 import { countStops, formatWon, mythPlaces, nameCloud, periodLabel } from "./myth-packages";
 import { TEST_PACKAGES } from "./myth-test-data";
 
@@ -51,5 +58,40 @@ describe("countStops", () => {
   it("일정 전체에 들르는 장소 수를 센다", () => {
     expect(countStops(TEST_PACKAGES[0])).toBe(3);
     expect(countStops(TEST_PACKAGES[1])).toBe(2);
+  });
+});
+
+describe("신화 이야기 코스 빌더", () => {
+  it("추천 템플릿이 주인공 사진과 서막·전개·절정·여운 이야기 흐름을 갖춘다", () => {
+    expect(STARTER_TEMPLATES).toHaveLength(4);
+    for (const tpl of STARTER_TEMPLATES) {
+      expect(tpl.heroName.trim().length).toBeGreaterThan(1);
+      expect(tpl.heroImage).toMatch(/^\/myth\/.+\.jpg$/);
+      expect(tpl.storyArc.trim().length).toBeGreaterThan(10);
+      for (const day of tpl.days) {
+        for (const stop of day.stops) {
+          expect(stop.viewpoint.trim().length).toBeGreaterThan(5);
+        }
+      }
+    }
+  });
+
+  it("일수를 바꾸면 일차 배열이 늘어나거나 줄어든다", () => {
+    const plan = createPlanFromTemplate(STARTER_TEMPLATES[0]);
+    expect(plan.days).toHaveLength(3);
+    expect(resizePackageDays(plan.days, 0)).toHaveLength(1);
+    expect(resizePackageDays(resizePackageDays(plan.days, 0), 2)).toHaveLength(3);
+  });
+
+  it("권역 자동 추천과 이야기 코스 텍스트 포맷이 동작한다", () => {
+    const days = autoFillDaysByRegion("서부", 1);
+    expect(days).toHaveLength(2);
+    expect(days.every((d) => d.stops.length === 3)).toBe(true);
+
+    const plan = createPlanFromTemplate(STARTER_TEMPLATES[1]);
+    const text = formatItineraryText(plan);
+    expect(text).toContain(plan.title);
+    expect(text).toContain("이야기 흐름");
+    expect(text).toContain("1일차");
   });
 });

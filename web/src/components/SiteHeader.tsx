@@ -20,10 +20,20 @@ export function SiteHeader() {
   const scrolled = useScrolled();
   const [darkPage, setDarkPage] = useState<string | null>(null);
   const { lang, t } = useLang();
-  const hasIslandBackground = pathname === "/home" || pathname === "/explore" || pathname === "/myth" || pathname === "/guide";
-  const background = hasIslandBackground ? "bg-island-sky" : "bg-day-sky";
-  const scrolledBackground = hasIslandBackground ? "bg-transparent backdrop-blur-md" : "bg-day-sky";
-  const lightText = scrolled && darkPage === pathname;
+  const isDarkNightRoute = pathname === "/myth-smash" || pathname.startsWith("/myth-smash/");
+  const hasIslandBackground =
+    pathname === "/home" ||
+    pathname === "/explore" ||
+    pathname === "/myth" ||
+    pathname === "/guide" ||
+    pathname === "/mypage";
+  const background = isDarkNightRoute ? "bg-midnight" : "bg-island-sky";
+  const scrolledBackground = isDarkNightRoute
+    ? "bg-midnight/85 backdrop-blur-md"
+    : hasIslandBackground
+      ? "bg-transparent backdrop-blur-md"
+      : "bg-island-sky/95 backdrop-blur-md";
+  const lightText = isDarkNightRoute || (scrolled && darkPage === pathname);
 
   useEffect(() => {
     if (!hasIslandBackground) return;
@@ -85,7 +95,7 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="주 메뉴" className="flex shrink-0 gap-2 text-xs sm:gap-4 sm:text-sm md:gap-10 md:text-base">
-          {NAV_ITEMS.map((item) => (
+          {NAV_ITEMS.filter((item) => item.key !== "mypage").map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -97,9 +107,23 @@ export function SiteHeader() {
               {t.nav[item.key]}
             </Link>
           ))}
-          <Link href="/guide" aria-current={isCurrent("/guide") ? "page" : undefined}
-            className="whitespace-nowrap font-medium hover:underline">
+          <Link
+            href="/guide"
+            aria-current={isCurrent("/guide") ? "page" : undefined}
+            className={`whitespace-nowrap ${
+              isCurrent("/guide") ? "font-bold" : "font-medium hover:underline"
+            }`}
+          >
             {CHAT.nav}
+          </Link>
+          <Link
+            href="/mypage"
+            aria-current={isCurrent("/mypage") ? "page" : undefined}
+            className={`whitespace-nowrap ${
+              isCurrent("/mypage") ? "font-bold" : "font-medium hover:underline"
+            }`}
+          >
+            {t.nav.mypage}
           </Link>
         </nav>
 

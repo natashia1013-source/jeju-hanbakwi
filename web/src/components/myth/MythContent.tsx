@@ -4,16 +4,16 @@
 // 이야기·패키지·신은 서버(GET /myth/...)에서 받아 오고(hooks/useMythData), 화면 문구는 고른 언어의 문구(lib/i18n-myth.ts)를 씁니다.
 // 서버가 꺼져 있어도 문구로만 된 구역(첫 화면 · 큰 문장 · 여행 흐름 · 마무리)은 그대로 보입니다.
 import { BookOpen, Footprints, Sparkles } from "lucide-react";
-import { MythPackageTabs } from "@/components/MythPackageTabs";
 import { MythSection } from "@/components/MythSection";
 import { MythImage } from "@/components/MythImage";
 import { Reveal } from "@/components/Reveal";
 import { SectionProgress, type ProgressItem } from "@/components/SectionProgress";
-import { Empty, ErrorState, Loading } from "@/components/States";
+import { ErrorState, Loading } from "@/components/States";
 import { WordReveal } from "@/components/WordReveal";
 import { MythClosing } from "@/components/myth/MythClosing";
 import { MythGods } from "@/components/myth/MythGods";
 import { MythHero } from "@/components/myth/MythHero";
+import { MythPackageBuilder } from "@/components/myth/MythPackageBuilder";
 import { MythPlaces } from "@/components/myth/MythPlaces";
 import { MythStatement } from "@/components/myth/MythStatement";
 import { MythStories } from "@/components/myth/MythStories";
@@ -42,9 +42,16 @@ export function MythContent() {
 
       <MythSection id="packages" tone="sand">
         <WordReveal text={m.packagesTitle} className="text-3xl font-bold leading-snug md:text-5xl" />
+        <p className="mt-4 max-w-2xl text-sm text-ocean-ink md:text-base">
+          하나의 신화 이야기 흐름을 따라 제주를 걷는 코스를 추천받고, 63곳의 설화 장소를 더해 뜻깊은 나만의 여행 코스를 완성해 보세요.
+        </p>
         {state.status === "loading" && <Loading text={m.loading} />}
-        {state.status === "error" && <ErrorState message={state.message} onRetry={retry} />}
-        {data && (data.packages.length > 0 ? <MythPackageTabs packages={data.packages} /> : <Empty title={m.empty} />)}
+        {state.status === "error" && (
+          <div className="mt-4 rounded-card bg-surface/90 px-4">
+            <ErrorState message={state.message} onRetry={retry} />
+          </div>
+        )}
+        <MythPackageBuilder apiPackages={data?.packages} />
       </MythSection>
 
       <MythStatement />

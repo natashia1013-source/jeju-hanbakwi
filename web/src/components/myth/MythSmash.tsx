@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Award, BookOpen, Compass, Crown, Lock, Play, ShieldCheck } from "lucide-react";
+import { Award, Bookmark, BookOpen, Compass, Crown, Lock, Play, ShieldCheck } from "lucide-react";
 import { MythSection } from "@/components/MythSection";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { useLang } from "@/hooks/useLang";
 import { useMythStories } from "@/hooks/useMythStories";
 import { MYTH_SMASH_TITLE } from "@/lib/brand";
+import { bookmarkFromStage, bookmarkKeyForStage, useMythBookmarks } from "@/lib/myth-bookmarks";
 import {
   MYTH_BADGES,
   getCurrentRank,
@@ -43,6 +44,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
   const { lang, t } = useLang();
   const { clearedList, markCleared } = useClearedStages();
   const { entries: hallEntries, likedIds, myEntry, saveMasterEntry, toggleLike } = useHallOfFame();
+  const { isBookmarked, toggleBookmark } = useMythBookmarks();
   const clearedSet = useMemo(() => new Set(clearedList), [clearedList]);
 
   const stories = state.status === "ready" ? state.stories : NO_STORIES;
@@ -82,6 +84,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
   const selectedMeta = getStageMeta(selectedId) ?? ALL_STAGE_LIST[0];
   const selectedStoryboard = storyboards[selectedMeta.placeId];
   const selectedStory = storyIndex.get(selectedMeta.storyId);
+  const selectedBookmarked = isBookmarked(bookmarkKeyForStage(selectedMeta));
 
   const activeMeta = activeStageId ? getStageMeta(activeStageId) : undefined;
   const activeStory = activeMeta ? storyIndex.get(activeMeta.storyId) : undefined;
@@ -133,7 +136,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
               {lang === "ko" ? MYTH_SMASH_TITLE : t.nav.smash}
             </h1>
             <p className="max-w-2xl text-sm text-star/80 md:text-base">
-              제주 전역 63곳에 깃든 설화를 캔버스에서 직접 조작해 깨우고, 채록 원문 결말을 도감에 기록해 보세요.
+              제주 전역 63곳에 깃든 설화를 캔버스에서 직접 조작해 깨우고, 마음에 드는 설화는 북마크로 찜해 마이페이지와 AI 가이드에서 여행 코스로 이어 보세요.
             </p>
           </div>
 
@@ -258,6 +261,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                 {PROTOTYPE_STAGE_IDS.map((id) => {
                   const meta = PROTOTYPE_STAGE_META[id];
                   const cleared = clearedSet.has(id);
+                  const savedBm = isBookmarked(bookmarkKeyForStage(meta));
                   const isSelected = selectedId === id;
                   return (
                     <div
@@ -273,9 +277,24 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                           <span className="rounded-pill bg-night px-2.5 py-0.5 font-semibold text-sea">
                             {meta.region} · {meta.mechanicLabel}
                           </span>
-                          <span className={`font-semibold ${cleared ? "text-star-warm" : "text-star/55"}`}>
-                            {cleared ? "★ 채록 수집" : "미탐험"}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className={`font-semibold ${cleared ? "text-star-warm" : "text-star/55"}`}>
+                              {cleared ? "★ 수집" : "미탐험"}
+                            </span>
+                            <button
+                              type="button"
+                              aria-pressed={savedBm}
+                              aria-label={savedBm ? `${meta.placeName} 찜 해제` : `${meta.placeName} 찜하기`}
+                              onClick={() => toggleBookmark(bookmarkFromStage(meta))}
+                              className={`inline-flex size-8 items-center justify-center rounded-full border transition ${
+                                savedBm
+                                  ? "border-star-warm bg-star-warm text-midnight"
+                                  : "border-star/25 bg-midnight/70 text-star hover:border-sea hover:text-sea"
+                              }`}
+                            >
+                              <Bookmark size={14} fill={savedBm ? "currentColor" : "none"} aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
                         <h3 className="font-display text-2xl font-bold text-star">{meta.placeName}</h3>
                         <p className="text-sm leading-relaxed text-star/85">{meta.storyContext}</p>
@@ -428,9 +447,19 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                       </span>
                     )}
                   </div>
-                  {clearedSet.has(selectedMeta.placeId) && (
-                    <span className="text-xs font-bold text-star-warm">★ 도감 수집 완료</span>
-                  )}
+                  <button
+                    type="button"
+                    aria-pressed={selectedBookmarked}
+                    onClick={() => toggleBookmark(bookmarkFromStage(selectedMeta))}
+                    className={`inline-flex min-h-9 items-center gap-1 rounded-pill border px-3 text-xs font-bold transition ${
+                      selectedBookmarked
+                        ? "border-star-warm bg-star-warm text-midnight"
+                        : "border-star/25 bg-midnight/60 text-star hover:border-sea hover:text-sea"
+                    }`}
+                  >
+                    <Bookmark size={13} fill={selectedBookmarked ? "currentColor" : "none"} aria-hidden="true" />
+                    {selectedBookmarked ? "찜함" : "설화 찜하기"}
+                  </button>
                 </div>
 
                 <h2 className="font-display text-3xl font-bold text-star">{selectedMeta.placeName}</h2>
@@ -458,7 +487,6 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                   </div>
                 )}
 
-                {/* API(/myth/stories) 원문 연결 + 출처 */}
                 {selectedStory ? (
                   <div className="space-y-2 border-t border-sea/20 pt-3 text-sm text-star/90">
                     <div className="flex items-center gap-2">

@@ -4,10 +4,11 @@
 // placeFirst 면 장소(관광지) 이름을 큰 제목으로, 이야기 제목을 그 아래에 둡니다 — 탐색은 "어디에 가면 어떤 설화가 있나"를 보여 주기 때문입니다.
 // 사진을 못 불러오면 단색 사진 자리(PhotoSlot)로 바꿔서, 사진 하나 때문에 카드가 깨지지 않게 합니다.
 import { useState } from "react";
-import { Info, MapPin } from "lucide-react";
+import { Bookmark, Info, MapPin } from "lucide-react";
 import { PhotoSlot } from "@/components/PhotoSlot";
 import { useLang } from "@/hooks/useLang";
 import { kindLabel } from "@/lib/i18n-myth";
+import { bookmarkFromStory, bookmarkKeyForStory, useMythBookmarks } from "@/lib/myth-bookmarks";
 import { AI_IMAGE_CREDIT } from "@/lib/myth-images";
 import type { MythStory } from "@/lib/myth-stories";
 
@@ -23,9 +24,25 @@ export function StoryCard({ story, placeFirst = false, regionLabel }: Props) {
   const m = useLang().t.mythPage; // 카드의 고정 문구만 번역(이야기 내용은 서버 데이터라 한국어)
   // 사진 주소가 없거나 불러오지 못하면 사진 자리로 바꿉니다.
   const [failed, setFailed] = useState(!image.src);
+  const { isBookmarked, toggleBookmark } = useMythBookmarks();
+  const saved = isBookmarked(bookmarkKeyForStory(story));
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-card bg-surface text-ink shadow-sm">
+    <article className="relative flex h-full flex-col overflow-hidden rounded-card bg-surface text-ink shadow-sm">
+      <button
+        type="button"
+        aria-pressed={saved}
+        aria-label={saved ? `${story.title} 북마크 해제` : `${story.title} 북마크 저장`}
+        onClick={() => toggleBookmark(bookmarkFromStory(story))}
+        className={`absolute right-3 top-3 z-10 inline-flex min-h-9 items-center gap-1 rounded-pill px-3 text-xs font-bold shadow-md backdrop-blur-sm transition ${
+          saved
+            ? "bg-ink text-white"
+            : "bg-surface/90 text-ocean-ink hover:bg-island-sky"
+        }`}
+      >
+        <Bookmark size={14} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+        {saved ? "찜함" : "찜"}
+      </button>
       {failed ? (
         <PhotoSlot label={story.place ?? story.title} className="aspect-4/3" />
       ) : (

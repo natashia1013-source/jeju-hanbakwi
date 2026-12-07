@@ -12,7 +12,7 @@
   --color-ink: #16233d; /* 본문 글자 */
   --color-muted: #6b7280; /* 보조 글자 */
   --color-line: #e7e2da; /* 테두리 */
-  --color-sand: #faf7f2; /* 페이지 바탕 */
+  --color-sand: #cfdfea; /* 페이지 바탕 (헤더 하늘색 통일) */
   --color-surface: #ffffff; /* 카드 바탕 */
 
   /* 첫 화면 등장 효과: 아래에서 살짝 올라오며 나타남. 클래스 이름은 animate-intro */
@@ -43,7 +43,7 @@
 }
 
 body {
-  background: var(--color-sand);
+  background: var(--color-island-sky);
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
