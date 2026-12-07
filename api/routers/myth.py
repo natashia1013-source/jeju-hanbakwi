@@ -5,26 +5,26 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from repo import get_repo
-from schemas import MythGod, MythPackage, MythStory, MythStoryList
+from schemas import MythArea, MythGod, MythKind, MythPackage, MythStory, MythStoryList, MythStoryPage
 from services import myth
 
 router = APIRouter(prefix="/myth", tags=["신화 여행"])
 
-# 정해진 종류 말고 다른 글자가 오면 FastAPI 가 422 로 돌려보냅니다. (constants.MYTH_KINDS 와 같은 값)
-Kind = Literal["본풀이", "전설", "민속신앙"]
-# 권역도 같은 방식 (constants.MYTH_AREAS 와 같은 값)
-Area = Literal["제주시", "동부", "서부", "서귀포", "한라산"]
-
-
-@router.get("/stories", response_model=MythStoryList)
+@router.get("/stories", response_model=MythStoryPage | MythStoryList)
 def list_stories(
-    kind: Kind | None = None,
-    area: Area | None = None,
+    kind: MythKind | None = None,
+    area: MythArea | Literal["섬 전체"] | None = None,
     q: str = Query(default="", max_length=50),
+    cursor: str | None = Query(default=None, min_length=1, max_length=1024),
+    limit: int | None = Query(default=None, ge=1, le=50),
+    include_kind_counts: bool = False,
     repo=Depends(get_repo),
 ):
+    if limit is not None or cursor is not None or include_kind_counts:
+        page = myth.page_stories(repo, kind, area, q, "visible", cursor, limit or 20, include_kind_counts=include_kind_counts)
+        return MythStoryPage(**page)
     items = myth.list_stories(repo, kind=kind, area=area, q=q)
-    return {"items": items, "total": len(items)}
+    return MythStoryList(items=items, total=len(items))
 
 
 @router.get("/stories/{story_id}", response_model=MythStory)

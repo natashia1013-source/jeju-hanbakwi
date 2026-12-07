@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/controllers/explore_controller.dart';
+import 'package:jeju_hanbakwi/models/myth.dart';
 
 import '../support.dart';
 
@@ -15,14 +16,31 @@ void main() {
     expect(c.visible.length, 3);
   });
 
+  test('커서로 다음 설화를 붙이고 새 검색은 첫 페이지부터 받는다', () async {
+    final stories = List.generate(21, (i) => MythStory.fromJson({
+      'id': 'story-$i', 'title': i == 20 ? '바다 별' : '바다 이야기', 'kind': '전설', 'hero': '바다',
+    }));
+    final c = ExploreController(api: FakeApi(mythStories: stories));
+    await c.load();
+    expect(c.visible.length, 18);
+    expect(c.total, 21);
+    expect(c.hasMore, true);
+    await c.showMore();
+    expect(c.visible.map((story) => story.id).toSet().length, 21);
+    expect(c.hasMore, false);
+    await c.search('바다 별');
+    expect(c.visible.single.id, 'story-20');
+    expect(c.total, 1);
+  });
+
   test('지역 권역으로 거른다', () async {
     final c = ExploreController(api: FakeApi());
     await c.load();
 
-    c.setRegion('제주시');
+    await c.setRegion('제주시');
     expect(c.visible.map((s) => s.id), ['yongduam']);
 
-    c.setRegion('동부');
+    await c.setRegion('동부');
     expect(c.visible.map((s) => s.id), ['seongsan']);
   });
 
@@ -30,7 +48,7 @@ void main() {
     final c = ExploreController(api: FakeApi());
     await c.load();
 
-    c.setRegion('섬 전체');
+    await c.setRegion('섬 전체');
     expect(c.visible.map((s) => s.id), ['yeongdeung']);
   });
 
@@ -38,9 +56,9 @@ void main() {
     final c = ExploreController(api: FakeApi());
     await c.load();
 
-    c.setRegion('제주시');
+    await c.setRegion('제주시');
     expect(c.visible.length, 1);
-    c.setRegion(null);
+    await c.setRegion(null);
     expect(c.visible.length, 3);
   });
 
@@ -48,13 +66,13 @@ void main() {
     final c = ExploreController(api: FakeApi());
     await c.load();
 
-    c.search('바다'); // seongsan 의 낱말
+    await c.search('바다'); // seongsan 의 낱말
     expect(c.visible.map((s) => s.id), ['seongsan']);
 
-    c.search('용 두 암'); // 용두암 전설(제목) — 띄어쓰기 무시
+    await c.search('용 두 암'); // 용두암 전설(제목) — 띄어쓰기 무시
     expect(c.visible.map((s) => s.id), ['yongduam']);
 
-    c.search('');
+    await c.search('');
     expect(c.visible.length, 3);
   });
 
@@ -62,8 +80,8 @@ void main() {
     final c = ExploreController(api: FakeApi());
     await c.load();
 
-    c.setRegion('제주시'); // yongduam 만
-    c.search('바다'); // 제주시에는 바다 이야기가 없음
+    await c.setRegion('제주시'); // yongduam 만
+    await c.search('바다'); // 제주시에는 바다 이야기가 없음
     expect(c.visible, isEmpty);
   });
 
@@ -71,11 +89,11 @@ void main() {
     final c = ExploreController(api: FakeApi());
     await c.load();
 
-    c.applyRequest(region: '동부');
+    await c.applyRequest(region: '동부');
     expect(c.region, '동부');
     expect(c.visible.map((s) => s.id), ['seongsan']);
 
-    c.applyRequest(q: '바람');
+    await c.applyRequest(q: '바람');
     expect(c.region, isNull); // 지역은 비우고 새 검색
     expect(c.query, '바람');
     expect(c.visible.map((s) => s.id), ['yeongdeung']);

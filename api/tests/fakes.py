@@ -1,5 +1,7 @@
 """테스트용 가짜 DB. repo.SupabaseRepo 와 같은 함수를 메모리 안에서 흉내 냅니다."""
 
+from repo import MythStoryAlreadyExists
+
 
 def make_spot(spot_id: int, title: str, category: str, area: str, theme_tags: list[str], indoor: bool) -> dict:
     """필드는 schemas.Spot 과 같습니다."""
@@ -101,6 +103,7 @@ def _by_order(rows: list[dict]) -> list[dict]:
 class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
+        self.myth_stories = {story["id"]: {**story, "hidden": False} for story in MYTH_STORIES}
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
@@ -110,14 +113,39 @@ class FakeRepo:
         return next((s for s in self.spots if s["id"] == spot_id), None)
 
     # ---------- 신화 여행 ----------
-    def list_myth_stories(self, kind=None, area=None):
+    def list_myth_stories(self, kind=None, area=None, *, visibility="visible"):
         return [
-            s for s in _by_order(MYTH_STORIES)
-            if (kind is None or s["kind"] == kind) and (area is None or s["area"] == area)
+            s for s in _by_order(self.myth_stories.values())
+            if (kind is None or s["kind"] == kind) and (area is None or (s["area"] or "섬 전체") == area)
+            and (visibility == "all" or s["hidden"] == (visibility == "hidden"))
         ]
 
     def get_myth_story(self, story_id):
-        return next((s for s in MYTH_STORIES if s["id"] == story_id), None)
+        story = self.myth_stories.get(story_id)
+        return story if story and not story["hidden"] else None
+
+    def list_myth_story_batch(self, kind, area, visibility, after, limit):
+        def key(story):
+            return story["sort_order"], story["id"]
+
+        stories = sorted(self.list_myth_stories(kind, area, visibility=visibility), key=key)
+        return [story for story in stories if after is None or key(story) > after][:limit]
+
+    def count_myth_stories(self, kind, area, visibility):
+        return len(self.list_myth_stories(kind, area, visibility=visibility))
+
+    def create_myth_story(self, values):
+        if values["id"] in self.myth_stories:
+            raise MythStoryAlreadyExists
+        story = {**values, "hidden": False}
+        self.myth_stories[values["id"]] = story
+        return story
+
+    def update_myth_story(self, story_id, values):
+        story = self.myth_stories.get(story_id)
+        if story is not None:
+            story.update(values)
+        return story
 
     def list_myth_packages(self):
         return _by_order(MYTH_PACKAGES)

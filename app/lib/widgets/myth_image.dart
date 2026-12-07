@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config.dart';
 import '../theme.dart';
 
 /// 사진 자리의 바탕 톤. 밝은 구역·검은 구역·브랜드(틸) 카드에 맞춥니다.
@@ -64,8 +65,10 @@ class MythPhoto extends StatelessWidget {
     }
     final u = url;
     if (u == null || u.isEmpty) return slot;
+    // 관리자가 고른 웹 삽화가 상대 경로면 앱에서도 같은 파일을 열어야 합니다.
+    final imageUrl = u.startsWith('/myth/') ? Uri.parse(Config.webUrl).resolve(u).toString() : u;
     return Image.network(
-      u,
+      imageUrl,
       fit: BoxFit.cover,
       width: double.infinity,
       height: double.infinity,

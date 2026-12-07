@@ -149,6 +149,25 @@ class ApiClient {
     return (json['items'] as List).map((e) => MythStory.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  Future<MythStoryPage> getMythStoryPage({
+    String? area, String q = '', String? cursor, String? kind, int limit = 18, bool includeKindCounts = false,
+  }) async {
+    final json = await _get('/myth/stories', query: {
+      'limit': '$limit',
+      if (q.isNotEmpty) 'q': String.fromCharCodes(q.runes.take(50)),
+      if (area != null) 'area': area,
+      if (kind != null) 'kind': kind,
+      if (cursor != null) 'cursor': cursor,
+      if (includeKindCounts) 'include_kind_counts': 'true',
+    }) as Map<String, dynamic>;
+    return (
+      stories: (json['items'] as List).map((e) => MythStory.fromJson(e as Map<String, dynamic>)).toList(),
+      total: json['total'] as int,
+      nextCursor: json['next_cursor'] as String?,
+      kindCounts: Map<String, int>.from((json['kind_counts'] as Map?) ?? const {}),
+    );
+  }
+
   /// 신화 여행 패키지(생 배열).
   Future<List<MythPackage>> getMythPackages() async {
     final json = await _get('/myth/packages') as List;
@@ -163,11 +182,16 @@ class ApiClient {
 
   /// 신화 화면에 필요한 세 가지를 한꺼번에(동시에) 받습니다. 하나라도 실패하면 오류.
   Future<MythData> getMythData() async {
-    final results = await Future.wait([getMythStories(), getMythPackages(), getMythGods()]);
+    final results = await Future.wait([
+      getMythStoryPage(limit: 9, includeKindCounts: true), getMythPackages(), getMythGods(),
+    ]);
+    final page = results[0] as MythStoryPage;
     return MythData(
-      stories: results[0] as List<MythStory>,
+      stories: page.stories,
       packages: results[1] as List<MythPackage>,
       gods: results[2] as List<MythGod>,
+      nextStoryCursor: page.nextCursor,
+      storyKindCounts: page.kindCounts,
     );
   }
 

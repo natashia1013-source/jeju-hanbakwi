@@ -1,5 +1,5 @@
 import httpx
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException
 
 from config import settings
 from schemas import User
@@ -31,4 +31,10 @@ def get_current_user(authorization: str | None = Header(default=None)) -> User:
     user = verify_token(authorization[7:].strip())
     if user is None:
         raise HTTPException(401, "로그인 정보가 올바르지 않거나 만료되었습니다.")
+    return user
+
+
+def get_myth_admin(user: User = Depends(get_current_user)) -> User:
+    if user.id.lower() not in settings.myth_admin_user_ids:
+        raise HTTPException(403, "설화 관리자 권한이 필요합니다.")
     return user

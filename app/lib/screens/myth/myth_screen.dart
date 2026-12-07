@@ -509,7 +509,9 @@ class _StoriesSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          if (c.visibleStories.isEmpty)
+          if (c.storiesLoading && c.visibleStories.isEmpty)
+            const LoadingView()
+          else if (c.visibleStories.isEmpty && c.storiesError == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
               child: Text(MythText.storiesEmpty, style: TextStyle(color: AppColors.muted)),
@@ -519,11 +521,13 @@ class _StoriesSection extends StatelessWidget {
               StoryCard(story: s),
               const SizedBox(height: 16),
             ],
-          if (c.hasMore)
+          if (c.storiesError case final message?)
+            ErrorView(message: message, onRetry: c.retryStories)
+          else if (c.hasMore)
             Center(
               child: OutlinedButton(
-                onPressed: c.showMore,
-                child: Text(MythText.moreStories(c.remaining)),
+                onPressed: c.storiesLoading ? null : c.showMore,
+                child: Text(c.storiesLoading ? MythText.exploreLoading : MythText.moreStories(c.remaining)),
               ),
             ),
           const SizedBox(height: 20),

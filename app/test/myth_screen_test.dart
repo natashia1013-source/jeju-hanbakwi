@@ -14,6 +14,9 @@ class MythFakeApi extends FakeApi {
   final bool fail;
 
   @override
+  Future<List<MythStory>> getMythStories() async => (await getMythData()).stories;
+
+  @override
   Future<MythData> getMythData() async {
     if (fail) throw ApiException('서버에 연결할 수 없어요.');
     return MythData(

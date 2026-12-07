@@ -76,6 +76,68 @@ export type ApiMythStory = {
 
 export type ApiMythPackage = Omit<MythPackage, "season"> & { season: string | null };
 export type ApiMythGod = MythGod;
+export type AdminMythStory = ApiMythStory & { sort_order: number; hidden: boolean };
+export type MythStoryEdit = Omit<AdminMythStory, "id" | "hidden">;
+export type MythAdminFilters = {
+  q: string;
+  kind: MythKind | "";
+  area: MythArea | "";
+  visibility: "all" | "visible" | "hidden";
+};
+
+const adminMythPath = "/admin/myth/stories";
+
+export function fetchAdminMythStories(token: string, filters: MythAdminFilters, cursor: string | null, signal: AbortSignal) {
+  const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  if (cursor) params.set("cursor", cursor);
+  return getJson<{ items: AdminMythStory[]; total: number; next_cursor: string | null }>(`${adminMythPath}?${params}`, signal, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+}
+
+function writeAdminMythStory(path: string, method: string, token: string, values: object) {
+  return getJson<AdminMythStory>(path, undefined, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(values),
+  });
+}
+
+export function saveAdminMythStory(token: string, values: MythStoryEdit, id: string, isNew: boolean) {
+  return isNew
+    ? writeAdminMythStory(adminMythPath, "POST", token, { ...values, id })
+    : writeAdminMythStory(`${adminMythPath}/${encodeURIComponent(id)}`, "PUT", token, values);
+}
+
+export function setAdminMythStoryHidden(token: string, id: string, hidden: boolean) {
+  return writeAdminMythStory(`${adminMythPath}/${encodeURIComponent(id)}/visibility`, "PATCH", token, { hidden });
+}
+
+type MythAiValue = string | number | boolean | null | string[] | MythSource[];
+export type MythAiChange = {
+  id: string;
+  before: Record<string, MythAiValue> | null;
+  after: Record<string, MythAiValue>;
+  keep_id: string | null;
+};
+export type MythAiPreview = { summary: string; changes: MythAiChange[]; ticket: string | null };
+
+function postMythAi<T>(path: string, token: string, data: object) {
+  return getJson<T>(`/admin/myth-ai/${path}`, undefined, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+export function previewMythAi(token: string, instruction: string) {
+  return postMythAi<MythAiPreview>("preview", token, { instruction });
+}
+
+export function applyMythAi(token: string, preview: MythAiPreview) {
+  return postMythAi<{ applied: number }>("apply", token, { changes: preview.changes, ticket: preview.ticket });
+}
 
 // ---------- 서버 모양 → 화면 모양 ----------
 
@@ -120,17 +182,18 @@ export function toMythGod(raw: ApiMythGod): MythGod {
 
 // ---------- 신화 여행: 부르는 함수 ----------
 
-export type MythData = { stories: MythStory[]; packages: MythPackage[]; gods: MythGod[] };
+export type PublicMythPage = { stories: MythStory[]; total: number; nextCursor: string | null; kindCounts: Record<string, number> };
+export type MythData = PublicMythPage & { packages: MythPackage[]; gods: MythGod[] };
 
 /** 신화 화면에 필요한 세 가지를 한꺼번에(동시에) 받아 옵니다. 하나라도 실패하면 오류. */
 export async function fetchMythData(signal?: AbortSignal): Promise<MythData> {
   const [stories, packages, gods] = await Promise.all([
-    getJson<{ items: ApiMythStory[] }>("/myth/stories", signal),
+    fetchMythStoryPage({ limit: 9, includeKindCounts: true }, null, signal),
     getJson<ApiMythPackage[]>("/myth/packages", signal),
     getJson<ApiMythGod[]>("/myth/gods", signal),
   ]);
   return {
-    stories: stories.items.map(toMythStory),
+    ...stories,
     packages: packages.map(toMythPackage),
     gods: gods.map(toMythGod),
   };
@@ -140,6 +203,24 @@ export async function fetchMythData(signal?: AbortSignal): Promise<MythData> {
 export async function fetchMythStories(signal?: AbortSignal): Promise<MythStory[]> {
   const body = await getJson<{ items: ApiMythStory[] }>("/myth/stories", signal);
   return body.items.map(toMythStory);
+}
+
+export async function fetchMythStoryPage(
+  filters: { q?: string; area?: string | null; kind?: MythKind; limit: number; includeKindCounts?: boolean },
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<PublicMythPage> {
+  const { q, area, kind, limit } = filters;
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (q) params.set("q", Array.from(q).slice(0, 50).join(""));
+  if (area) params.set("area", area);
+  if (kind) params.set("kind", kind);
+  if (cursor) params.set("cursor", cursor);
+  if (filters.includeKindCounts) params.set("include_kind_counts", "true");
+  const body = await getJson<{ items: ApiMythStory[]; total: number; next_cursor: string | null; kind_counts?: Record<string, number> }>(`/myth/stories?${params}`, signal);
+  const stories = body.items.map(toMythStory);
+  const kindCounts = body.kind_counts ?? Object.fromEntries(MYTH_KINDS.map((value) => [value, stories.filter((story) => story.kind === value).length]));
+  return { stories, total: body.total, nextCursor: body.next_cursor ?? null, kindCounts };
 }
 
 export function errorMessage(error: unknown): string {

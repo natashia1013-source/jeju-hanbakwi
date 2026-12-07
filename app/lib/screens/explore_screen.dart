@@ -6,12 +6,13 @@ import '../models/myth.dart';
 import '../myth_logic.dart';
 import '../myth_text.dart';
 import '../theme.dart';
+import '../widgets/load_more_footer.dart';
 import '../widgets/state_views.dart';
 import '../widgets/story_card.dart';
 import 'story_detail_screen.dart';
 
 /// 탐색 화면: 제주의 권역을 고르거나 검색하면, 그곳에 깃든 설화를 사진 카드로 보여 줍니다.
-/// 설화는 서버(GET /myth/stories)에서 [ExploreController] 가 한 번 받아 두고, 지역·검색은 화면에서 거릅니다.
+/// [ExploreController]가 검색 조건에 맞는 설화를 서버에서 페이지별로 받습니다.
 /// (웹 /explore 화면을 앱으로 옮긴 것입니다.)
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -116,13 +117,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      itemCount: stories.length + 1,
+      itemCount: stories.length + 1 + (c.hasMore ? 1 : 0),
       separatorBuilder: (_, __) => const SizedBox(height: 16),
       itemBuilder: (context, i) {
         if (i == 0) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text(MythText.storyCount(stories.length), style: const TextStyle(color: AppColors.muted)),
+            child: Text(MythText.storyCount(c.total), style: const TextStyle(color: AppColors.muted)),
+          );
+        }
+        if (i == stories.length + 1) {
+          return Column(
+            children: [
+              if (c.moreError case final message?) Text(message),
+              LoadMoreFooter(hasMore: c.hasMore, loadingMore: c.loadingMore, onPressed: c.showMore),
+            ],
           );
         }
         final story = stories[i - 1];

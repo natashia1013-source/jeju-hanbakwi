@@ -6,10 +6,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Settings } from "lucide-react";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { useLang } from "@/hooks/useLang";
 import { useScrolled } from "@/hooks/useScrolled";
-import { BRAND_HREF, CHAT, NAV_ITEMS } from "@/lib/brand";
+import { BRAND_HREF, CHAT, MYTH_ADMIN, NAV_ITEMS } from "@/lib/brand";
 import { HEADER_HEIGHT } from "@/lib/scroll";
 
 const DARK_MYTH_SECTIONS = "#statement.bg-twilight, #gods, #stories, #places, #steps, #season, #closing";
@@ -19,7 +20,7 @@ export function SiteHeader() {
   const scrolled = useScrolled();
   const [darkPage, setDarkPage] = useState<string | null>(null);
   const { lang, t } = useLang();
-  const hasIslandBackground = pathname === "/home" || pathname === "/explore" || pathname === "/myth";
+  const hasIslandBackground = pathname === "/home" || pathname === "/explore" || pathname === "/myth" || pathname === "/guide";
   const background = hasIslandBackground ? "bg-island-sky" : "bg-day-sky";
   const scrolledBackground = hasIslandBackground ? "bg-transparent backdrop-blur-md" : "bg-day-sky";
   const lightText = scrolled && darkPage === pathname;
@@ -102,7 +103,21 @@ export function SiteHeader() {
           </Link>
         </nav>
 
-        <div className="shrink-0 justify-self-end">
+        <div className="flex shrink-0 items-center gap-1 justify-self-end sm:gap-2">
+          <Link
+            href={MYTH_ADMIN.href}
+            aria-current={isCurrent(MYTH_ADMIN.href) ? "page" : undefined}
+            aria-label={MYTH_ADMIN.button}
+            title={MYTH_ADMIN.button}
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2 py-1.5 text-xs font-medium transition-[background-color,border-color] sm:px-3 sm:text-sm ${
+              isCurrent(MYTH_ADMIN.href)
+                ? "border-current/35 bg-current/15 font-bold"
+                : "border-current/25 hover:bg-current/10"
+            }`}
+          >
+            <Settings size={15} aria-hidden />
+            <span className="hidden sm:inline">{MYTH_ADMIN.button}</span>
+          </Link>
           <LanguageSelect />
         </div>
       </div>

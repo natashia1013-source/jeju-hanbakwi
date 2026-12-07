@@ -6,7 +6,7 @@
 // 그 아래 바닥글에 첫 문장을 한 번 더 두고, 오른쪽에 바로 가기 링크를 둡니다.
 import { useMemo, useRef } from "react";
 import Link from "next/link";
-import { BRAND_HREF } from "@/lib/brand";
+import { BRAND_HREF, MYTH_ADMIN } from "@/lib/brand";
 import { MYTH_CONTAINER } from "@/components/MythSection";
 import { Reveal } from "@/components/Reveal";
 import { useLang } from "@/hooks/useLang";
@@ -79,6 +79,9 @@ export function MythClosing({ packages, gods }: { packages: MythPackage[]; gods:
         <div className={`${MYTH_CONTAINER} grid gap-12 md:grid-cols-[1fr_auto_auto] md:gap-16`}>
           <p className="text-2xl font-bold leading-snug text-white/90 md:text-[28px]">
             {m.heroLines.join(" ")}
+            <Link href={MYTH_ADMIN.href} className="mt-4 block w-fit text-sm font-semibold text-white/75 hover:text-white">
+              {MYTH_ADMIN.title}
+            </Link>
           </p>
           <nav aria-label={m.footerTrips}>
             <p className="mb-4 text-sm text-white/40">{m.footerTrips}</p>

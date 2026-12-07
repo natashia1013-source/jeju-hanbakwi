@@ -12,6 +12,17 @@ export const BRAND = {
  * 첫 주소 "/" 는 신화 여행(/myth)으로 넘어가므로(next.config.ts), 홈은 /home 에 있습니다. */
 export const BRAND_HREF = "/home";
 export const MYTH_SMASH_TITLE = "제주섬 설화 부시기";
+export const MYTH_ADMIN = { title: "설화 관리", button: "관리 모드", href: "/admin/myth" } as const;
+export const MYTH_AI = {
+  title: "AI 설화 어시스턴트",
+  preview: "AI 변경 예정 미리보기",
+  working: "AI가 데이터를 정리하고 있습니다…",
+  prompts: [
+    { label: "새 항목 추가", text: "새 설화를 추가해 줘. 제목은 [설화 이름], 권역은 [권역], 낱말은 [낱말]로 넣어 줘." },
+    { label: "중복 정리", text: "같은 설화인 중복 항목을 합치고, 종류별로 분류해서 제목 가나다순으로 정렬해 줘." },
+    { label: "요약문 통일", text: "[설화 이름]의 요약을 초등학생도 이해하기 쉽게 두 문장으로 고쳐 줘." },
+  ],
+} as const;
 
 // 머리말 가운데 메뉴. 화면을 더하면 여기에 한 줄 추가하고, 이름은 i18n.ts 의 nav 에 언어별로 적습니다.
 export const NAV_ITEMS = [

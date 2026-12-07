@@ -114,7 +114,7 @@ git checkout my-jeju
 ### 2단계. DB 준비 (최초 1회)
 
 Supabase 대시보드 > **SQL Editor** 에 아래 순서대로 실행합니다.
-1. `supabase/migrations/001_init.sql` → `002_image_credit.sql` → `003_myth.sql` → `004_myth_research.sql` → `005_chat_usage.sql`
+1. `supabase/migrations/001_init.sql` → `002_image_credit.sql` → `003_myth.sql` → `004_myth_research.sql` → `005_chat_usage.sql` → `006_myth_story_visibility.sql` → `007_myth_ai_apply.sql`
 2. 관광지 샘플 `supabase/seed_step2.sql` + 제주 설화 `supabase/apply_myth_production.sql`
 
 ### 3단계. 환경 변수 복사 및 의존성 설치 (최초 1회)

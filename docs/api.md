@@ -64,6 +64,12 @@
 | GET | `/spots/{id}` | - | 관광지 한 곳 (없으면 404) |
 | GET | `/myth/stories` | - | 신화·전설 이야기 목록 (내 주제) |
 | GET | `/myth/stories/{id}` | - | 이야기 하나 (없으면 404) |
+| GET | `/admin/myth/stories` | 관리자 | 설화 목록·검색 |
+| POST | `/admin/myth/stories` | 관리자 | 새 설화 등록 |
+| PUT | `/admin/myth/stories/{id}` | 관리자 | 설화 내용 수정 |
+| PATCH | `/admin/myth/stories/{id}/visibility` | 관리자 | 설화 숨김 또는 복원 |
+| POST | `/admin/myth-ai/preview` | 관리자 | Gemini 설화 변경안 작성 |
+| POST | `/admin/myth-ai/apply` | 관리자 | 확인한 변경안을 한 번에 저장 |
 | GET | `/myth/packages` | - | 신화 여행 패키지 (예시 상품) |
 | GET | `/myth/gods` | - | 제주를 지키는 신들 |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
@@ -156,15 +162,33 @@
 - `sources`: 이야기를 정리할 때 본 자료 목록. `url` 이 없으면(책) `null`. 빈 목록일 수 있습니다.
 - `caution`: 카드에 짧게 붙이는 유의점(본향당 방문 예절 · 출처 논란 · 가족 여행 주의 등). 없으면 `null`.
 - `public_title` 은 공공데이터 "제주신화정보"에 실린 같은 이야기의 제목. 없으면 `null`.
-- `image_url` 은 Spot 과 달리 **웹의 `public` 폴더 안 경로**입니다(`/myth/...`). 웹은 그대로 쓰고, 앱은 웹 주소를 앞에 붙입니다. `image_credit`·`image_license` 는 사진 아래에 보여 줍니다.
+- `image_url` 은 웹의 `public` 폴더 안 경로(`/myth/...`)나 http(s) 주소입니다. 앱은 상대 경로에 웹 주소를 앞에 붙입니다. `image_credit`·`image_license` 는 사진 아래에 보여 줍니다.
 
 #### GET /myth/stories
+
+관리자가 숨긴 설화는 공개 목록과 상세 조회에서 빠집니다. 상세 주소는 404를 반환합니다.
+
+공개 탐색 화면은 `limit`(1~50)을 보내 커서 페이지를 요청합니다. 응답은 `{ items, total, next_cursor }`이며, 다음 요청에 같은 검색 조건과 함께 `next_cursor`를 `cursor`로 보냅니다. 마지막 페이지는 `next_cursor: null`을 반환합니다. 정렬은 `sort_order`, `id` 오름차순입니다. `cursor`만 지정하면 페이지 크기는 20입니다. 기존 전체 목록 호출은 `limit`과 `cursor`를 생략합니다. 탐색의 `area=섬 전체`는 권역이 없는 설화만 조회합니다. 신화 화면에서 `include_kind_counts=true`를 보내면 `kind_counts`에 공개 설화의 종류별 전체 개수를 받습니다.
 
 쿼리(모두 선택): `kind`(본풀이 · 전설 · 민속신앙, 다른 값이면 `422`), `area`(위 다섯 권역, 다른 값이면 `422`), `q`(제목·주인공·장소·낱말에서 찾기, 띄어쓰기 무시, 50자까지)
 
 ```json
 { "items": [ MythStory, ... ], "total": 62 }
 ```
+
+#### 관리자 설화 API
+
+- AI 미리보기는 `{"instruction":"…"}`을 받아 `{summary, changes, ticket}`을 반환합니다. 미리보기에서 DB를 변경하지 않습니다. 적용에는 그대로 받은 `changes`와 `ticket`이 필요하며, 동일 관리자만 15분 안에 적용할 수 있습니다. 충돌은 409를 반환합니다.
+- 새 설화는 검토할 수 있도록 숨김 상태로 등록됩니다. 중복 정리는 유지할 설화에 키워드와 출처를 합치고 중복 항목을 숨깁니다. 제목·종류별 정렬은 기존 표시 순서를 갱신합니다.
+- 운영에서는 `007_myth_ai_apply.sql`을 적용하고 FastAPI의 Vercel 환경변수 `GEMINI_API_KEY`를 설정합니다. 기본 모델 ID는 `gemini-2.5-flash`입니다. Google은 이 ID의 요청을 `gemini-3.5-flash-lite`로 연결합니다. `GEMINI_MYTH_AI_MODEL`로 모델을 지정할 수 있습니다. Flutter의 공개 API 계약은 같습니다.
+
+- 모든 요청에 구글 로그인 액세스 토큰을 `Authorization: Bearer <token>`으로 보냅니다. 서버의 `MYTH_ADMIN_USER_IDS`에 등록한 Supabase 사용자 UUID만 허용합니다. 로그인 오류는 401, 권한 부족은 403입니다.
+- 운영 설정은 Supabase의 Authentication → Users에서 관리자 UUID를 찾아 서버 환경변수에 쉼표로 구분해 넣고, 로그인 리디렉션 허용 주소에 웹의 `/admin/myth`를 추가합니다.
+- 목록과 검색은 `{ items, total, next_cursor }`를 반환합니다. `limit`으로 페이지 크기를 지정합니다(기본 20, 1~50). 첫 요청에는 `cursor`를 생략하고 다음 요청에는 같은 검색 조건과 함께 직전 응답의 `next_cursor`를 보냅니다. 마지막 페이지의 `next_cursor`는 `null`입니다. `total`은 현재 검색 조건에 맞는 전체 개수입니다.
+- `kind`, `area`, `q`(최대 50자), `visibility=all|visible|hidden`(기본 `all`)을 함께 사용할 수 있습니다. 검색은 제목·인물·장소·키워드·식별자·요약·본문에 적용합니다. 정렬은 `sort_order`, `id` 오름차순입니다. 잘못된 커서는 422를 반환합니다.
+- 관리자 항목은 공개 설화 필드에 `sort_order`(작을수록 먼저 표시)와 `hidden`을 더합니다. POST는 `id`와 설화 내용을 받아 공개 상태로 등록하고 201을 반환합니다. 식별자는 영문 소문자·숫자·하이픈으로 지정하며 중복은 409입니다.
+- PUT은 항목의 편집 내용을 받아 저장합니다. `id`와 공개 상태는 별도로 관리합니다. PATCH에 `{"hidden": true}` 또는 `{"hidden": false}`를 보내 공개 상태를 바꿉니다. 두 주소 모두 저장된 관리자 항목을 반환하며, 없는 식별자는 404입니다.
+- 운영 DB에 `006_myth_story_visibility.sql`을 적용한 뒤 서버를 배포합니다. 기존 설화는 공개 상태로 시작합니다. 패키지·신 소개·게임 장면과 AI 가이드의 검색 자료는 별도 콘텐츠입니다.
 
 #### GET /myth/packages
 

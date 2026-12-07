@@ -13,10 +13,17 @@
 """
 
 from functools import lru_cache
+from json import dumps
 
+from postgrest.exceptions import APIError
 from supabase import Client, create_client
 
 from config import settings
+from schemas import MythVisibility
+
+
+class MythStoryAlreadyExists(Exception):
+    pass
 
 
 @lru_cache
@@ -59,18 +66,60 @@ class SupabaseRepo:
 
     # ---------- 내 주제: 제주 신화 여행 ----------
     # sort_order 는 화면에 보여 줄 순서라 응답에서는 빼고, 정렬에만 씁니다.
-    def list_myth_stories(self, kind: str | None = None, area: str | None = None):
+    def list_myth_stories(
+        self, kind: str | None = None, area: str | None = None, *, visibility: MythVisibility = "visible"
+    ):
         """신화 이야기를 화면 순서대로. kind·area 가 있으면 그 종류·권역만."""
-        query = self.db.table("myth_stories").select("*")
+        query = self._filter_myth_stories(self.db.table("myth_stories").select("*"), kind, area, visibility)
+        return query.order("sort_order").order("id").execute().data
+
+    def _filter_myth_stories(self, query, kind, area, visibility):
         if kind:
             query = query.eq("kind", kind)
-        if area:
+        if area == "섬 전체":
+            query = query.is_("area", "null")
+        elif area:
             query = query.eq("area", area)
-        return query.order("sort_order").execute().data
+        if visibility != "all":
+            query = query.eq("hidden", visibility == "hidden")
+        return query
+
+    def list_myth_story_batch(self, kind, area, visibility, after, limit):
+        query = self._filter_myth_stories(self.db.table("myth_stories").select("*"), kind, area, visibility)
+        if after is not None:
+            order, story_id = after
+            # 논리식 안의 식별자는 따옴표로 감싸 문법 문자와 값이 섞이지 않게 합니다.
+            story_id = dumps(story_id, ensure_ascii=False)
+            query = query.or_(f"sort_order.gt.{order},and(sort_order.eq.{order},id.gt.{story_id})")
+        return query.order("sort_order").order("id").limit(limit).execute().data
+
+    def count_myth_stories(self, kind, area, visibility):
+        query = self.db.table("myth_stories").select("id", count="exact", head=True)
+        return self._filter_myth_stories(query, kind, area, visibility).execute().count or 0
 
     def get_myth_story(self, story_id: str):
-        result = self.db.table("myth_stories").select("*").eq("id", story_id).limit(1).execute()
+        result = self.db.table("myth_stories").select("*").eq("id", story_id).eq("hidden", False).limit(1).execute()
         return result.data[0] if result.data else None
+
+    def create_myth_story(self, values: dict):
+        try:
+            return self.db.table("myth_stories").insert(values).execute().data[0]
+        except APIError as error:
+            if error.code == "23505":
+                raise MythStoryAlreadyExists from error
+            raise
+
+    def update_myth_story(self, story_id: str, values: dict):
+        result = self.db.table("myth_stories").update(values).eq("id", story_id).execute()
+        return result.data[0] if result.data else None
+
+    def apply_myth_story_changes(self, changes: list[dict]) -> int:
+        try:
+            return self.db.rpc("apply_myth_story_changes", {"p_changes": changes}).execute().data
+        except APIError as error:
+            if error.code in {"P0001", "23505"}:
+                raise MythStoryAlreadyExists from error
+            raise
 
     def list_myth_packages(self):
         return self.db.table("myth_packages").select("*").order("sort_order").execute().data

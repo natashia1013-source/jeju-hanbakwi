@@ -6,6 +6,7 @@ import '../app_scope.dart';
 import '../brand.dart';
 import '../controllers/chat_controller.dart';
 import '../models/chat.dart';
+import '../theme.dart';
 import '../widgets/login_prompt.dart';
 import '../widgets/privacy_consent_dialog.dart';
 import '../widgets/state_views.dart';
@@ -22,7 +23,9 @@ class ChatScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
     return Scaffold(
+      backgroundColor: AppColors.islandSky,
       appBar: AppBar(
+        backgroundColor: AppColors.islandSky,
         title: const Text(Brand.chatName),
         actions: [
           IconButton(
@@ -45,7 +48,7 @@ class ChatScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const Text(Brand.chatDescription),
+                  const _GuideIntro(),
                   const SizedBox(height: 16),
                   Text(scope.auth.configured ? Brand.chatFree : Brand.loginNotReady),
                   if (scope.auth.configured)
@@ -67,6 +70,24 @@ class ChatScreen extends StatelessWidget {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _GuideIntro extends StatelessWidget {
+  const _GuideIntro();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.midnight,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: const Padding(
+        padding: EdgeInsets.all(20),
+        child: Text(Brand.chatDescription, style: TextStyle(color: AppColors.star)),
       ),
     );
   }
@@ -137,7 +158,7 @@ class _ChatConversationState extends State<_ChatConversation> {
                       ),
                     ),
                   if (turns.isEmpty && pending == null) ...[
-                    const Text(Brand.chatDescription),
+                    const _GuideIntro(),
                     const SizedBox(height: 8),
                     const Text(Brand.chatFree),
                     const SizedBox(height: 12),

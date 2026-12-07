@@ -7,6 +7,7 @@ import 'package:jeju_hanbakwi/models/spot.dart';
 import 'package:jeju_hanbakwi/models/topic.dart';
 import 'package:jeju_hanbakwi/models/trip.dart';
 import 'package:jeju_hanbakwi/models/weather.dart';
+import 'package:jeju_hanbakwi/myth_logic.dart';
 
 import 'topics_support.dart';
 
@@ -91,6 +92,22 @@ class FakeApi extends ApiClient {
   Future<List<MythStory>> getMythStories() async {
     if (failSpots) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
     return mythStories;
+  }
+
+  @override
+  Future<MythStoryPage> getMythStoryPage({
+    String? area, String q = '', String? cursor, String? kind, int limit = 18, bool includeKindCounts = false,
+  }) async {
+    final stories = await getMythStories();
+    final matches = searchStories(storiesByRegion(storiesByKind(stories, kind ?? '전체'), area), q);
+    final start = cursor == null ? 0 : matches.indexWhere((story) => story.id == cursor) + 1;
+    final items = matches.skip(start).take(limit).toList();
+    return (
+      stories: items,
+      total: matches.length,
+      nextCursor: start + items.length < matches.length ? items.last.id : null,
+      kindCounts: includeKindCounts ? {for (final kind in mythKinds) kind: storiesByKind(stories, kind).length} : <String, int>{},
+    );
   }
 
   // 신화 탭(getMythData)이 서버 없이도 뜨도록 패키지·신은 빈 목록을 줍니다(이야기만 샘플).
