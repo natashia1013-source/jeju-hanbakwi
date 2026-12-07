@@ -4,7 +4,6 @@
 // 넓은 화면: 큰 사진 카드가 화면에 고정된 채, 스크롤하면 제목이 한 줄씩 나타나고 마지막에 설명과 버튼이 나옵니다.
 // 좁은 화면: 고정하지 않고 모두 처음부터 보여 줍니다.
 import { useRef } from "react";
-import { MYTH_CONTAINER } from "@/components/MythSection";
 import { MythImage } from "@/components/MythImage";
 import { useLang } from "@/hooks/useLang";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
@@ -37,9 +36,9 @@ export function MythHero() {
   return (
     <section id="intro" ref={ref} className="scroll-mt-14 md:h-[160vh]">
       <div className="py-4 md:sticky md:top-14 md:flex md:h-[calc(100vh-3.5rem)] md:items-center">
-        <div className={MYTH_CONTAINER}>
-          {/* 바탕색 없이 사진 카드만 그림자로 살짝 떠 보이게 하고, 열 때 카드 전체가 먼저 올라옵니다. */}
-          <div className="relative flex min-h-[70vh] items-end overflow-hidden rounded-card shadow-xl shadow-ink/10 motion-safe:animate-intro md:h-[calc(100vh-6rem)]">
+        <div className="mx-auto w-full max-w-[1680px] px-3 sm:px-6 lg:px-10">
+          {/* 창 너비에 맞춰 16:9 설문대할망 일러스트가 넓게 펼쳐지도록 반응형 비율을 맞춥니다. */}
+          <div className="relative flex min-h-[68vh] w-full items-end overflow-hidden rounded-card shadow-xl shadow-ink/10 motion-safe:animate-intro md:min-h-0 md:aspect-[16/9] md:max-h-[calc(100vh-5.5rem)]">
             <MythImage
               src={MYTH_HERO_IMAGE}
               alt={m.heroPhoto}
@@ -47,7 +46,7 @@ export function MythHero() {
               tone="brand"
               labelAt="top"
               lazy={false}
-              className="absolute inset-0 h-full w-full p-0"
+              className="absolute inset-0 h-full w-full object-[65%_22%] p-0"
             />
             {/* 그림 위 흰 글자가 잘 읽히도록 아래·왼쪽을 어둡게 덮습니다. */}
             <div aria-hidden className="absolute inset-0 bg-linear-to-t from-ink/80 via-ink/30 to-transparent md:bg-linear-to-tr" />

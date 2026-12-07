@@ -1,7 +1,9 @@
 from chat_schemas import ChatCard, ChatDay, ChatPackage
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 
 
 @lru_cache
@@ -36,6 +38,25 @@ class ChatSearch:
         self.repo = repo
         self.cards: dict[str, ChatCard] = {}
         self.spots: dict[str, dict] = {}
+        self._myth_stories: list[dict] | None = None
+
+    def _load_myth_stories(self) -> list[dict]:
+        if self._myth_stories is None:
+            loader = getattr(self.repo, "list_myth_stories", None)
+            self._myth_stories = list(loader()) if callable(loader) else []
+        return self._myth_stories
+
+    @staticmethod
+    def _norm(text: str) -> str:
+        return re.sub(r"[\s·ㆍ,()\[\]「」'\"]+", "", (text or "").lower())
+
+    @staticmethod
+    def _first_source_url(row: dict) -> str:
+        for src in row.get("sources") or []:
+            if isinstance(src, dict) and src.get("url"):
+                return str(src["url"])
+        query = quote(str(row.get("place") or row.get("title") or ""))
+        return f"/explore?q={query}"
 
     def remember(self, card: ChatCard) -> dict:
         ref = f"{card.kind}:{card.id}"
@@ -43,12 +64,65 @@ class ChatSearch:
         return {"ref": ref, "title": card.title, "summary": card.summary}
 
     def search_myths(self, keyword: str = "") -> list[dict]:
-        """신화 또는 등장인물 이름을 검색한다. 전체 목록은 빈 검색어를 쓴다."""
+        """신화, 설화, 등장인물, 설화 장소(예: 삼성혈, 삼사석, 용두암 등) 또는 권역을 검색한다. 전체 목록은 빈 검색어를 쓴다."""
+        raw_kw = keyword.strip()
+        norm_kw = self._norm(raw_kw)
+        tokens = [self._norm(tok) for tok in re.split(r"[\s,·/()]+", raw_kw) if len(self._norm(tok)) >= 2]
         results = []
+        seen_ids: set[str] = set()
+
+        def matches(haystack: str) -> bool:
+            if not norm_kw:
+                return True
+            norm_hay = self._norm(haystack)
+            if norm_kw in norm_hay:
+                return True
+            return bool(tokens) and any(tok in norm_hay for tok in tokens)
+
         for row in chat_catalog()["myths"]:
-            if keyword.strip() in f'{row["title"]} {row["summary"]}':
+            hay = f'{row["title"]} {row["summary"]} {" ".join(row.get("places") or [])}'
+            if matches(hay):
                 card = ChatCard(kind="myth", **{key: row[key] for key in ("id", "title", "summary", "url")})
+                seen_ids.add(str(row["id"]))
                 results.append({**self.remember(card), "related_places": row["places"]})
+
+        for row in self._load_myth_stories():
+            story_id = str(row.get("id") or "")
+            if not story_id or story_id in seen_ids:
+                continue
+            keywords_text = " ".join(str(k) for k in (row.get("keywords") or []))
+            hay = " ".join(
+                str(part)
+                for part in (
+                    row.get("title"),
+                    row.get("place"),
+                    row.get("hero"),
+                    row.get("area"),
+                    row.get("kind"),
+                    row.get("summary"),
+                    keywords_text,
+                )
+                if part
+            )
+            if matches(hay):
+                card = ChatCard(
+                    kind="myth",
+                    id=story_id,
+                    title=str(row.get("title") or ""),
+                    summary=str(row.get("summary") or ""),
+                    url=self._first_source_url(row),
+                )
+                seen_ids.add(story_id)
+                results.append({
+                    **self.remember(card),
+                    "place": row.get("place"),
+                    "area": row.get("area"),
+                    "hero": row.get("hero"),
+                    "kind": row.get("kind"),
+                    "story": str(row.get("story") or "")[:360],
+                })
+                if len(results) >= (14 if norm_kw else 20):
+                    break
         return results
 
     def search_packages(self) -> list[dict]:

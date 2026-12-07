@@ -56,8 +56,16 @@ class SupabaseRepo:
         return self.db.table("spots").select("*").in_("title", titles).order("id").execute().data
 
     def search_chat_spots(self, keyword: str, size: int = 8) -> list[dict]:
-        word = keyword.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
-        return self.db.table("spots").select("*").ilike("title", f"%{word}%").order("id").limit(size).execute().data
+        word = keyword.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_").replace(",", "")
+        return (
+            self.db.table("spots")
+            .select("*")
+            .or_(f"title.ilike.%{word}%,area.ilike.%{word}%,address.ilike.%{word}%")
+            .order("id")
+            .limit(size)
+            .execute()
+            .data
+        )
 
     def reserve_chat_request(self, user_id: str, personal_key: bool) -> str:
         return self.db.rpc(

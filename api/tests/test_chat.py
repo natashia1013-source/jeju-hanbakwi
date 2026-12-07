@@ -34,6 +34,34 @@ class ChatRepo:
     def search_chat_spots(self, keyword):
         return self.list_by_titles([keyword])
 
+    def list_myth_stories(self):
+        return [
+            {
+                "id": "samseonghyeol",
+                "title": "땅에서 솟은 세 신인",
+                "place": "삼성혈",
+                "area": "제주시",
+                "hero": "고·양·부 삼신인",
+                "kind": "전설",
+                "summary": "탐라 개국 삼신인이 솟아난 세 구멍 이야기입니다.",
+                "story": "고을나·양을나·부을나가 삼성혈에서 솟아나 탐라의 시조가 되었다고 전해집니다.",
+                "keywords": ["삼성혈", "삼신인", "탐라"],
+                "sources": [{"title": "제주신화정보", "url": "https://example.com/samseonghyeol"}],
+            },
+            {
+                "id": "samsaseok",
+                "title": "도읍을 정한 화살, 삼사석",
+                "place": "삼사석",
+                "area": "제주시",
+                "hero": "삼신인",
+                "kind": "전설",
+                "summary": "삼신인이 활을 쏘아 살 터를 정한 바위입니다.",
+                "story": "삼성혈에서 쏜 화살이 꽂힌 자리를 삼사석이라 부릅니다.",
+                "keywords": ["삼사석", "화살"],
+                "sources": [],
+            },
+        ]
+
 
 @pytest.fixture
 def chat_api(monkeypatch):
@@ -96,6 +124,12 @@ def test_reply_filters_invented_and_duplicate_ids():
     search = ChatSearch(ChatRepo())
     assert search.search_myths("설문대할망")[0]["ref"] == "myth:seolmundae"
     assert not search.search_myths("없는 신화")
+    samseong = search.search_myths("삼성혈")
+    assert any(item["ref"] == "myth:samseonghyeol" for item in samseong)
+    samsa = search.search_myths("삼사석")
+    assert any(item["ref"] == "myth:samsaseok" for item in samsa)
+    both = search.search_myths("삼사석, 삼성혈")
+    assert {item["ref"] for item in both} >= {"myth:samseonghyeol", "myth:samsaseok"}
     search.search_spots("제주돌문화공원")
     reply = build_reply(json.dumps({
         "answer": "일정을 찾았어요.", "cards": ["spot:999", "myth:seolmundae", "myth:seolmundae"],
