@@ -38,13 +38,21 @@ class ChatSearch:
         self.repo = repo
         self.cards: dict[str, ChatCard] = {}
         self.spots: dict[str, dict] = {}
+        self.itinerary_refs: set[str] = set()
         self._myth_stories: list[dict] | None = None
+        self._myth_packages: list[dict] | None = None
 
     def _load_myth_stories(self) -> list[dict]:
         if self._myth_stories is None:
             loader = getattr(self.repo, "list_myth_stories", None)
             self._myth_stories = list(loader()) if callable(loader) else []
         return self._myth_stories
+
+    def _load_myth_packages(self) -> list[dict]:
+        if self._myth_packages is None:
+            loader = getattr(self.repo, "list_myth_packages", None)
+            self._myth_packages = list(loader()) if callable(loader) else []
+        return self._myth_packages
 
     @staticmethod
     def _norm(text: str) -> str:
@@ -105,17 +113,23 @@ class ChatSearch:
                 if part
             )
             if matches(hay):
+                place = row.get("place")
+                title = str(row.get("title") or "")
+                card_title = f"{place} · {title}" if place and place not in title else title
                 card = ChatCard(
                     kind="myth",
                     id=story_id,
-                    title=str(row.get("title") or ""),
+                    title=card_title,
                     summary=str(row.get("summary") or ""),
                     url=self._first_source_url(row),
                 )
                 seen_ids.add(story_id)
+                remembered = self.remember(card)
+                if place:
+                    self.itinerary_refs.add(remembered["ref"])
                 results.append({
-                    **self.remember(card),
-                    "place": row.get("place"),
+                    **remembered,
+                    "place": place,
                     "area": row.get("area"),
                     "hero": row.get("hero"),
                     "kind": row.get("kind"),
@@ -126,25 +140,82 @@ class ChatSearch:
         return results
 
     def search_packages(self) -> list[dict]:
-        """등록된 학습용 패키지를 모두 조회한다. 여행 조건에 맞는 추천이나 두 패키지 비교에 쓴다."""
+        """등록된 학습용 신화 패키지를 모두 조회한다. 여행 조건에 맞는 추천이나 패키지 비교, 스토리 코스 참고에 쓴다."""
         results = []
+        seen_ids: set[str] = set()
         for row in chat_catalog()["packages"]:
             package = package_detail(row["id"], self.repo)
+            seen_ids.add(row["id"])
             results.append({
                 **self.remember(package), "theme": package.theme, "price": None,
                 "days": [[spot.title for spot in day.spots] for day in package.itinerary],
             })
+        for row in self._load_myth_packages():
+            pkg_id = str(row.get("id") or "")
+            if not pkg_id or pkg_id in seen_ids:
+                continue
+            card = ChatCard(
+                kind="package",
+                id=pkg_id,
+                title=str(row.get("title") or ""),
+                summary=str(row.get("summary") or ""),
+                url="/myth#packages",
+            )
+            seen_ids.add(pkg_id)
+            days = [
+                [str(stop.get("place") or "") for stop in (day.get("stops") or []) if stop.get("place")]
+                for day in (row.get("days") or [])
+            ]
+            results.append({
+                **self.remember(card),
+                "theme": str(row.get("myth") or "제주신화"),
+                "price": None,
+                "days": days,
+            })
         return results
 
     def search_spots(self, keyword: str) -> list[dict]:
-        """관광지 이름을 검색하고 주소와 위치를 반환한다. 한 번에 한 장소 또는 지역 이름을 넣는다."""
-        if not keyword.strip():
+        """관광지와 설화 장소를 검색하고 주소·권역·위치를 반환한다. 장소명 또는 권역(제주시·동부·서부·서귀포·한라산)을 넣는다."""
+        raw_kw = keyword.strip()
+        if not raw_kw:
             return []
-        rows = self.repo.search_chat_spots(keyword.strip()[:100])
+        rows = self.repo.search_chat_spots(raw_kw[:100])
         results = []
         for spot in rows:
             card = spot_card(spot)
-            self.spots[f"spot:{card.id}"] = spot
+            ref = f"spot:{card.id}"
+            self.spots[ref] = spot
+            self.itinerary_refs.add(ref)
             results.append({**self.remember(card), "area": spot.get("area"),
                             "lat": spot.get("lat"), "lng": spot.get("lng")})
+        # 일반 관광지(spots) 외에 DB의 설화 장소(myth_stories.place)도 함께 검색해 일정표(itinerary)에 넣을 수 있게 합니다.
+        norm_kw = self._norm(raw_kw)
+        tokens = [self._norm(tok) for tok in re.split(r"[\s,·/()]+", raw_kw) if len(self._norm(tok)) >= 2]
+        for row in self._load_myth_stories():
+            place = row.get("place")
+            story_id = str(row.get("id") or "")
+            if not place or not story_id:
+                continue
+            hay = self._norm(f'{place} {row.get("area") or ""} {row.get("title") or ""} {row.get("hero") or ""}')
+            if norm_kw in hay or (tokens and any(tok in hay for tok in tokens)):
+                title = str(row.get("title") or "")
+                card_title = f"{place} · {title}" if place not in title else title
+                card = ChatCard(
+                    kind="myth",
+                    id=story_id,
+                    title=card_title,
+                    summary=str(row.get("summary") or ""),
+                    url=self._first_source_url(row),
+                )
+                remembered = self.remember(card)
+                self.itinerary_refs.add(remembered["ref"])
+                if not any(item["ref"] == remembered["ref"] for item in results):
+                    results.append({
+                        **remembered,
+                        "place": place,
+                        "area": row.get("area"),
+                        "kind": "myth_place",
+                    })
+            if len(results) >= 12:
+                break
         return results

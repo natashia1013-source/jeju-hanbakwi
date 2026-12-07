@@ -130,6 +130,16 @@ def test_reply_filters_invented_and_duplicate_ids():
     assert any(item["ref"] == "myth:samsaseok" for item in samsa)
     both = search.search_myths("삼사석, 삼성혈")
     assert {item["ref"] for item in both} >= {"myth:samseonghyeol", "myth:samsaseok"}
+    jeju_spots = search.search_spots("제주시")
+    assert any(item["ref"] == "myth:samseonghyeol" for item in jeju_spots)
+    myth_itinerary_reply = build_reply(json.dumps({
+        "answer": "삼성혈에서 삼사석으로 이어지는 제주시 신화 1일 코스입니다.",
+        "cards": ["myth:samseonghyeol", "myth:samsaseok"],
+        "itinerary": [["myth:samseonghyeol", "myth:samsaseok"]],
+    }), search)
+    assert [[card.id for card in day.spots] for day in myth_itinerary_reply.itinerary] == [
+        ["samseonghyeol", "samsaseok"]
+    ]
     search.search_spots("제주돌문화공원")
     reply = build_reply(json.dumps({
         "answer": "일정을 찾았어요.", "cards": ["spot:999", "myth:seolmundae", "myth:seolmundae"],

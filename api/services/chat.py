@@ -29,10 +29,11 @@ SYSTEM = """너는 제주신화 여행 가이드다. 한국어 존댓말을 사�
 검색 결과가 없으면 확인 가능한 정보가 없다고 알린다. 지어낸 가격, 예약 정보, 관광지, URL을 쓰지 않는다.
 패키지 가격은 미등록이고 학습용임을 알린다. 비교에는 테마·일수·등록 관광지를 쓴다.
 패키지 추천이나 비교는 search_packages를 호출하고 답에서 언급한 패키지의 ref를 cards에 넣는다.
-자유 일정은 검색한 관광지의 좌표를 고려해 가까운 곳끼리 날짜별로 묶는다.
-관광지 이름은 결과 카드와 일정 항목으로 보여 주고 답변 본문은 추천 이유를 간단히 설명한다.
+자유 일정이나 설화 코스 추천을 요청받으면 search_myths와 search_spots(장소명 및 제주시·동부·서부·서귀포·한라산 등 권역명)를 호출해 확인한 설화 장소(myth:등록ID)와 관광지(spot:등록ID)를 같은 권역끼리 묶어 일자별 일정표(itinerary)를 반드시 구성한다.
+세부 좌표(lat/lng)가 없는 설화 장소라도 권역(area)과 설화 흐름이 확인되면 일정표(itinerary)에 포함하며, 좌표가 없다는 이유로 일정 추천을 거절하지 않는다.
+장소 이름은 결과 카드와 일정 항목으로 보여 주고 답변 본문은 이야기가 이어지는 추천 이유를 간단히 설명한다.
 최종 답은 JSON 하나로 출력한다.
-{"answer":"답변","cards":["myth:등록ID","package:등록ID"],"itinerary":[["spot:등록ID"]]}
+{"answer":"답변","cards":["myth:등록ID","package:등록ID"],"itinerary":[["myth:등록ID","spot:등록ID"]]}
 cards와 itinerary에는 이번 질문의 도구 결과에 있는 ref만 넣는다.
 일정에서 각 배열은 하루다. 자유 일정이 아니면 itinerary는 빈 배열이다.
 여행 안내와 무관한 요청에는 제주 여행 질문을 제안한다.
@@ -55,7 +56,7 @@ def build_reply(raw: str, search: ChatSearch) -> ChatReply:
     for index, refs in enumerate(reply.itinerary, 1):
         spots = []
         for ref in refs[:4]:
-            if ref in search.spots and ref not in used:
+            if (ref in search.spots or ref in search.itinerary_refs) and ref not in used:
                 spots.append(search.cards[ref])
                 used.add(ref)
         if spots:
