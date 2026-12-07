@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Settings } from "lucide-react";
+import { Settings, User } from "lucide-react";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { useLang } from "@/hooks/useLang";
 import { useScrolled } from "@/hooks/useScrolled";
@@ -94,7 +94,7 @@ export function SiteHeader() {
           {t.brandName}
         </Link>
 
-        <nav aria-label="주 메뉴" className="flex shrink-0 gap-2 text-xs sm:gap-4 sm:text-sm md:gap-10 md:text-base">
+        <nav aria-label="주 메뉴" className="flex shrink-0 gap-2 text-xs sm:gap-4 sm:text-sm md:gap-6 lg:gap-8 md:text-base">
           {NAV_ITEMS.filter((item) => item.key !== "mypage").map((item) => (
             <Link
               key={item.href}
@@ -116,31 +116,36 @@ export function SiteHeader() {
           >
             {CHAT.nav}
           </Link>
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-1 justify-self-end sm:gap-1.5">
           <Link
             href="/mypage"
             aria-current={isCurrent("/mypage") ? "page" : undefined}
-            className={`whitespace-nowrap ${
-              isCurrent("/mypage") ? "font-bold" : "font-medium hover:underline"
+            aria-label={t.nav.mypage}
+            title={t.nav.mypage}
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2 py-1.5 text-xs font-medium transition-[background-color,border-color] lg:px-2.5 lg:text-sm ${
+              isCurrent("/mypage")
+                ? "border-current/35 bg-current/15 font-bold"
+                : "border-current/25 hover:bg-current/10"
             }`}
           >
-            {t.nav.mypage}
+            <User size={15} aria-hidden />
+            <span className="hidden lg:inline">{t.nav.mypage}</span>
           </Link>
-        </nav>
-
-        <div className="flex shrink-0 items-center gap-1 justify-self-end sm:gap-2">
           <Link
             href={MYTH_ADMIN.href}
             aria-current={isCurrent(MYTH_ADMIN.href) ? "page" : undefined}
             aria-label={MYTH_ADMIN.button}
             title={MYTH_ADMIN.button}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2 py-1.5 text-xs font-medium transition-[background-color,border-color] sm:px-3 sm:text-sm ${
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2 py-1.5 text-xs font-medium transition-[background-color,border-color] lg:px-2.5 lg:text-sm ${
               isCurrent(MYTH_ADMIN.href)
                 ? "border-current/35 bg-current/15 font-bold"
                 : "border-current/25 hover:bg-current/10"
             }`}
           >
             <Settings size={15} aria-hidden />
-            <span className="hidden sm:inline">{MYTH_ADMIN.button}</span>
+            <span className="hidden lg:inline">{MYTH_ADMIN.button}</span>
           </Link>
           <LanguageSelect />
         </div>

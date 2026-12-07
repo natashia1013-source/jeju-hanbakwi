@@ -4,7 +4,7 @@
 // 이야기·패키지·신은 서버(GET /myth/...)에서 받아 오고(hooks/useMythData), 화면 문구는 고른 언어의 문구(lib/i18n-myth.ts)를 씁니다.
 // 서버가 꺼져 있어도 문구로만 된 구역(첫 화면 · 큰 문장 · 여행 흐름 · 마무리)은 그대로 보입니다.
 import { BookOpen, Footprints, Sparkles } from "lucide-react";
-import { MythSection } from "@/components/MythSection";
+import { MYTH_CONTAINER, MythSection } from "@/components/MythSection";
 import { MythImage } from "@/components/MythImage";
 import { Reveal } from "@/components/Reveal";
 import { SectionProgress, type ProgressItem } from "@/components/SectionProgress";
@@ -40,19 +40,21 @@ export function MythContent() {
 
       <MythHero />
 
-      <MythSection id="packages" tone="sand">
-        <WordReveal text={m.packagesTitle} className="text-3xl font-bold leading-snug md:text-5xl" />
-        <p className="mt-4 max-w-2xl text-sm text-ocean-ink md:text-base">
-          하나의 신화 이야기 흐름을 따라 제주를 걷는 코스를 추천받고, 63곳의 설화 장소를 더해 뜻깊은 나만의 여행 코스를 완성해 보세요.
-        </p>
-        {state.status === "loading" && <Loading text={m.loading} />}
-        {state.status === "error" && (
-          <div className="mt-4 rounded-card bg-surface/90 px-4">
-            <ErrorState message={state.message} onRetry={retry} />
-          </div>
-        )}
+      <section id="packages" className="scroll-mt-14 overflow-x-clip bg-sand py-24 text-ink md:py-40">
+        <div className={MYTH_CONTAINER}>
+          <WordReveal text={m.packagesTitle} className="text-3xl font-bold leading-snug md:text-5xl" />
+          <p className="mt-4 max-w-2xl text-sm text-ocean-ink md:text-base">
+            하나의 신화 이야기 흐름을 따라 제주를 걷는 코스를 추천받고, 63곳의 설화 장소를 더해 뜻깊은 나만의 여행 코스를 완성해 보세요.
+          </p>
+          {state.status === "loading" && <Loading text={m.loading} />}
+          {state.status === "error" && (
+            <div className="mt-4 rounded-card bg-surface/90 px-4">
+              <ErrorState message={state.message} onRetry={retry} />
+            </div>
+          )}
+        </div>
         <MythPackageBuilder apiPackages={data?.packages} />
-      </MythSection>
+      </section>
 
       <MythStatement />
       {/* 신들 · 이야기 · 장소는 서버 데이터로만 이루어져 있어서, 다 받은 뒤에만 보여 줍니다.

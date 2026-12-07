@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -17,6 +17,9 @@ import {
   Wand2,
 } from "lucide-react";
 import { MythImage } from "@/components/MythImage";
+import { MYTH_CONTAINER } from "@/components/MythSection";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { ALL_STAGE_LIST, STAGE_REGIONS } from "@/lib/myth-game/registry";
 import type { MythRegion } from "@/lib/myth-game/types";
 import {
@@ -53,6 +56,12 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
   const [paletteRegion, setPaletteRegion] = useState<MythRegion | "전체">("전체");
   const [paletteQuery, setPaletteQuery] = useState("");
   const [feedback, setFeedback] = useState("");
+  const courseRailRef = useRef<HTMLDivElement>(null);
+  const desktop = useIsDesktop();
+  const railProgress = useScrollProgress(courseRailRef, "pass");
+  const railShift = desktop
+    ? { transform: `translateX(calc(min(0px, 100vw - 100% - 6rem) * ${railProgress}))` }
+    : undefined;
 
   const { saved, savePlan, removePlan } = useSavedMythPackages();
 
@@ -217,9 +226,9 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
 
   return (
     <div className="mt-10 space-y-8">
-      {/* 1. 하나의 설화 서사로 추천하는 대표 신화 코스 */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+      {/* 1. 하나의 설화 서사로 추천하는 대표 신화 코스 (스크롤 연동 가로 레일) */}
+      <div className="space-y-4">
+        <div className={`${MYTH_CONTAINER} flex flex-wrap items-end justify-between gap-2`}>
           <div>
             <p className="text-xs font-bold tracking-wider text-ocean-ink/80 uppercase">
               STEP 01 · 이야기로 고르는 추천 신화 코스
@@ -229,21 +238,26 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
             </h3>
           </div>
           <span className="text-xs font-medium text-ocean-ink">
-            코스를 고르면 오른쪽 핸드폰 일정표에 이야기가 펼쳐집니다
+            스크롤을 내리면 설화 코스가 가로로 펼쳐집니다 · 고르면 오른쪽 핸드폰 일정표에 담겨요
           </span>
         </div>
 
-        <ul aria-label="추천 신화 코스" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {templates.map((tpl) => {
-            const isSelected = selectedTemplateId === tpl.id;
-            const tplStops = tpl.days.reduce((sum, d) => sum + d.stops.length, 0);
-            return (
-              <li
-                key={tpl.id}
-                className={`flex flex-col justify-between overflow-hidden rounded-card border-2 bg-surface shadow-sm transition ${
-                  isSelected ? "border-ink shadow-md" : "border-transparent hover:border-twilight/40"
-                }`}
-              >
+        <div ref={courseRailRef} className="no-scrollbar overflow-x-auto py-1 md:overflow-visible">
+          <ul
+            aria-label="추천 신화 코스"
+            style={railShift}
+            className="flex w-max snap-x gap-4 px-4 will-change-transform lg:px-12 xl:pl-[max(3rem,calc((100vw-72rem)/2+3rem))]"
+          >
+            {templates.map((tpl) => {
+              const isSelected = selectedTemplateId === tpl.id;
+              const tplStops = tpl.days.reduce((sum, d) => sum + d.stops.length, 0);
+              return (
+                <li
+                  key={tpl.id}
+                  className={`flex w-[280px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-card border-2 bg-surface shadow-sm transition sm:w-[300px] md:w-[330px] ${
+                    isSelected ? "border-ink shadow-md" : "border-transparent hover:border-twilight/40"
+                  }`}
+                >
                 <div>
                   {/* 코스 설화 주인공 일러스트 배너 */}
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-ink">
@@ -308,11 +322,12 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
               </li>
             );
           })}
-        </ul>
+          </ul>
+        </div>
       </div>
 
       {/* 2. 왼쪽: 신화 스토리 코스 빌더 / 오른쪽: 기존 시그니처 핸드폰 화면 그대로 유지! */}
-      <div className="grid gap-8 md:grid-cols-[1.25fr_0.9fr] md:items-start">
+      <div className={`${MYTH_CONTAINER} grid gap-8 md:grid-cols-[1.25fr_0.9fr] md:items-start`}>
         {/* 왼쪽: 나만의 설화 여정 편집 */}
         <div className="min-w-0 space-y-5">
           {/* 여정 제목 · 기간 · 동행 */}
