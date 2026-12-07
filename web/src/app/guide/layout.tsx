@@ -9,7 +9,9 @@ import { ChatCards, ChatItinerary } from "@/components/ChatResults";
 import { Loading } from "@/components/States";
 import { btnOutline, btnPrimary, card, inputClass } from "@/components/ui";
 import { useChat } from "@/hooks/useChat";
-import { CHAT } from "@/lib/brand";
+import { useLang } from "@/hooks/useLang";
+import { regionLabel } from "@/lib/i18n";
+import { translateValue } from "@/lib/i18n-ui";
 import {
   buildBookmarkGuidePrompt,
   groupBookmarksByRegion,
@@ -17,7 +19,6 @@ import {
   useMythBookmarks,
 } from "@/lib/myth-bookmarks";
 import {
-  PRIVACY_CONSENT_SUMMARY,
   canProceedWithConsent,
   saveConsentRecord,
 } from "@/lib/privacy";
@@ -29,6 +30,11 @@ function BookmarkPromptCard({
   onSelectPrompt?: (prompt: string) => void;
   isLoggedIn: boolean;
 }) {
+  const { lang, t } = useLang();
+  const g = t.ui.guide;
+  const ui = t.ui.common;
+  const fmtGroup = (label: string) =>
+    mode === "region" ? regionLabel(lang, label) : translateValue(ui.mythThemes, label);
   const { bookmarks } = useMythBookmarks();
   const searchParams = useSearchParams();
   const initialMode = searchParams.get("mode") === "theme" ? "theme" : "region";
@@ -59,22 +65,22 @@ function BookmarkPromptCard({
       <div className={`${card} flex flex-wrap items-center justify-between gap-3 p-4 text-sm`}>
         <p className="flex items-center gap-2 text-muted">
           <Bookmark size={16} className="shrink-0 text-secondary" aria-hidden="true" />
-          설화를 북마크로 찜해 두면 AI 가이드에서 찜한 설화 기반 맞춤 코스를 바로 추천받을 수 있어요.
+          {g.bmEmptyHint}
         </p>
         <Link href="/mypage" className="text-xs font-bold text-secondary underline">
-          마이페이지 보기
+          {g.bmViewMypage}
         </Link>
       </div>
     );
   }
 
   return (
-    <section aria-label="찜한 설화로 코스 추천받기" className={`${card} space-y-3 p-4`}>
+    <section aria-label={g.bmCardTitle(bookmarks.length)} className={`${card} space-y-3 p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Bookmark size={16} className="text-secondary" aria-hidden="true" />
           <h2 className="text-sm font-bold text-ink">
-            찜한 설화로 코스 추천받기 ({bookmarks.length}편)
+            {g.bmCardTitle(bookmarks.length)}
           </h2>
         </div>
         <div className="flex gap-1 text-xs">
@@ -87,7 +93,7 @@ function BookmarkPromptCard({
             }}
             className="rounded-pill border border-line px-2.5 py-1 font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
           >
-            위치별
+            {g.bmByRegion}
           </button>
           <button
             type="button"
@@ -98,7 +104,7 @@ function BookmarkPromptCard({
             }}
             className="rounded-pill border border-line px-2.5 py-1 font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
           >
-            내용별
+            {g.bmByTheme}
           </button>
         </div>
       </div>
@@ -110,17 +116,17 @@ function BookmarkPromptCard({
           onClick={() => setSelectedGroup("전체")}
           className="rounded-pill border border-line bg-island-sky/35 px-3 py-1 text-xs font-semibold text-ink aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-white"
         >
-          전체 ({bookmarks.length})
+          {ui.all} ({bookmarks.length})
         </button>
-        {groups.map((g) => (
+        {groups.map((grp) => (
           <button
-            key={g.label}
+            key={grp.label}
             type="button"
-            aria-pressed={selectedGroup === g.label}
-            onClick={() => setSelectedGroup(g.label)}
+            aria-pressed={selectedGroup === grp.label}
+            onClick={() => setSelectedGroup(grp.label)}
             className="rounded-pill border border-line bg-island-sky/35 px-3 py-1 text-xs font-semibold text-ink aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-white"
           >
-            {g.label} ({g.items.length})
+            {fmtGroup(grp.label)} ({grp.items.length})
           </button>
         ))}
       </div>
@@ -131,7 +137,7 @@ function BookmarkPromptCard({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/mypage" className="text-xs font-semibold text-muted underline hover:text-ink">
-          마이페이지에서 찜 목록 정리
+          {g.bmManageMypage}
         </Link>
         {isLoggedIn && onSelectPrompt ? (
           <button
@@ -140,7 +146,7 @@ function BookmarkPromptCard({
             className="inline-flex min-h-9 items-center gap-1.5 rounded-pill bg-primary px-4 text-xs font-bold text-white hover:bg-primary-dark"
           >
             <Wand2 size={13} aria-hidden="true" />
-            이 찜한 설화로 질문 채우기
+            {g.bmFillPrompt}
           </button>
         ) : (
           <button
@@ -157,7 +163,7 @@ function BookmarkPromptCard({
             className="inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-line px-3.5 text-xs font-bold text-ink hover:bg-island-sky/40"
           >
             <Wand2 size={13} aria-hidden="true" />
-            {copied ? "질문 복사됨 (로그인 후 붙여넣기)" : "추천 질문 복사"}
+            {copied ? g.bmCopiedPrompt : g.bmCopyPrompt}
           </button>
         )}
       </div>
@@ -166,6 +172,7 @@ function BookmarkPromptCard({
 }
 
 function Conversation({ token }: { token: string }) {
+  const g = useLang().t.ui.guide;
   const { turns, pending, error, needsKey, send } = useChat(token);
   const { bookmarks } = useMythBookmarks();
   const searchParams = useSearchParams();
@@ -194,45 +201,45 @@ function Conversation({ token }: { token: string }) {
       <BookmarkPromptCard isLoggedIn onSelectPrompt={(prompt) => setDraft(prompt)} />
       {turns.length === 0 && (
         <div className="flex flex-wrap gap-2">
-          {CHAT.prompts.map((prompt) => (
+          {g.prompts.map((prompt) => (
             <button key={prompt} className={btnOutline} type="button" disabled={!!pending}
               onClick={() => setDraft(prompt)}>{prompt}</button>
           ))}
         </div>
       )}
-      <div role="log" aria-label={CHAT.history} className="space-y-4">
+      <div role="log" aria-label={g.history} className="space-y-4">
         {turns.map(({ question, reply }, index) => (
           <div key={index} className="space-y-2">
             <div className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-card bg-day-sky p-4 text-ocean-ink">
-              <p className="text-xs font-semibold">{CHAT.you}</p>{question}
+              <p className="text-xs font-semibold">{g.you}</p>{question}
             </div>
             <div className={`${card} space-y-3 p-4`}>
-              <p className="text-xs font-semibold text-primary">{CHAT.name}</p>
+              <p className="text-xs font-semibold text-primary">{g.name}</p>
               <p className="whitespace-pre-wrap break-words">{reply.answer}</p>
               <ChatCards cards={reply.cards} />
-              {!!reply.itinerary.length && <section><h2 className="mb-2 font-bold">{CHAT.freePlan}</h2>
+              {!!reply.itinerary.length && <section><h2 className="mb-2 font-bold">{g.freePlan}</h2>
                 <ChatItinerary days={reply.itinerary} /></section>}
             </div>
           </div>
         ))}
-        {pending && <Loading text={CHAT.waiting} />}
+        {pending && <Loading text={g.waiting} />}
       </div>
       {error && <p role="alert" className={`${card} border-primary p-3 text-sm`}>{error}</p>}
       <form onSubmit={submit} className={`${card} grid gap-3 p-4`}>
         {needsKey && (
           <label className="grid gap-1 text-sm">
-            {CHAT.key}
+            {g.key}
             <input className={inputClass} type="password" autoComplete="off" maxLength={200}
               value={key} onChange={(event) => setKey(event.target.value)} disabled={!!pending} />
           </label>
         )}
         <label className="grid gap-1 text-sm font-semibold">
-          {CHAT.question}
+          {g.question}
           <textarea className={inputClass} rows={2} maxLength={2000} value={draft}
             onChange={(event) => setDraft(event.target.value)} disabled={!!pending} />
         </label>
         <button className={`${btnPrimary} justify-self-end`} disabled={!draft.trim() || !!pending || (needsKey && !key.trim())}>
-          {CHAT.send}
+          {g.send}
         </button>
       </form>
     </div>
@@ -240,6 +247,7 @@ function Conversation({ token }: { token: string }) {
 }
 
 function Guide() {
+  const g = useLang().t.ui.guide;
   const { loading, token, configured, signInWithGoogle, userId } = useAuth();
   const [loginError, setLoginError] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -247,27 +255,27 @@ function Guide() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <header className="space-y-2 rounded-card bg-midnight p-5 text-star md:p-8">
-        <h1 className="text-3xl font-extrabold">{CHAT.name}</h1>
-        <p className="text-star/85">{CHAT.description}</p>
+        <h1 className="text-3xl font-extrabold">{g.name}</h1>
+        <p className="text-star/85">{g.description}</p>
       </header>
-      {loading ? <Loading text={CHAT.loginLoading} /> : token ? <Conversation key={userId} token={token} /> : (
+      {loading ? <Loading text={g.loginLoading} /> : token ? <Conversation key={userId} token={token} /> : (
         <div className="space-y-4">
           <BookmarkPromptCard isLoggedIn={false} />
           <div className={`${card} space-y-4 p-5`}>
-          <p>{configured ? CHAT.loginHint : CHAT.loginUnavailable}</p>
+          <p>{configured ? g.loginHint : g.loginUnavailable}</p>
           {configured && (
             <>
               <div className="space-y-2 rounded-card border border-line bg-sand/40 p-4 text-sm">
-                <p className="font-bold">{PRIVACY_CONSENT_SUMMARY.title}</p>
+                <p className="font-bold">{g.consentTitle}</p>
                 <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
-                  <li>수집 항목: {PRIVACY_CONSENT_SUMMARY.items}</li>
-                  <li>이용 목적: {PRIVACY_CONSENT_SUMMARY.purpose}</li>
-                  <li>보유 기간: {PRIVACY_CONSENT_SUMMARY.retention}</li>
+                  <li>{g.consentItemsLabel}: {g.consentItems}</li>
+                  <li>{g.consentPurposeLabel}: {g.consentPurpose}</li>
+                  <li>{g.consentRetentionLabel}: {g.consentRetention}</li>
                 </ul>
-                <p className="text-xs text-muted">{PRIVACY_CONSENT_SUMMARY.refusal}</p>
+                <p className="text-xs text-muted">{g.consentRefusal}</p>
                 <div className="pt-1">
                   <Link href="/privacy" className="text-xs font-semibold text-primary underline">
-                    {PRIVACY_CONSENT_SUMMARY.policyLinkLabel}
+                    {g.consentPolicyLink}
                   </Link>
                 </div>
               </div>
@@ -278,10 +286,10 @@ function Guide() {
                   checked={agreed}
                   onChange={(event) => setAgreed(event.target.checked)}
                 />
-                <span>{PRIVACY_CONSENT_SUMMARY.checkboxLabel}</span>
+                <span>{g.consentCheckbox}</span>
               </label>
               {!canLogin && (
-                <p className="text-xs text-muted">{PRIVACY_CONSENT_SUMMARY.requiredHint}</p>
+                <p className="text-xs text-muted">{g.consentRequiredHint}</p>
               )}
               <button
                 type="button"
@@ -294,11 +302,11 @@ function Guide() {
                   void signInWithGoogle("/guide").catch(() => setLoginError(true));
                 }}
               >
-                {CHAT.login}
+                {g.login}
               </button>
             </>
           )}
-          {loginError && <p role="alert">{CHAT.loginUnavailable}</p>}
+          {loginError && <p role="alert">{g.loginUnavailable}</p>}
           </div>
         </div>
       )}
@@ -308,10 +316,11 @@ function Guide() {
 
 export default function GuideLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const g = useLang().t.ui.guide;
   return (
     <>
       <div hidden={pathname !== "/guide"} className="island-guide bg-island-sky px-4 pb-16 pt-10 md:pt-16">
-        <Suspense fallback={<Loading text={CHAT.loginLoading} />}>
+        <Suspense fallback={<Loading text={g.loginLoading} />}>
           <Guide />
         </Suspense>
       </div>

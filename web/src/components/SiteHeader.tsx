@@ -10,7 +10,7 @@ import { Settings, User } from "lucide-react";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { useLang } from "@/hooks/useLang";
 import { useScrolled } from "@/hooks/useScrolled";
-import { BRAND_HREF, CHAT, MYTH_ADMIN, NAV_ITEMS } from "@/lib/brand";
+import { BRAND_HREF, MYTH_ADMIN, NAV_ITEMS } from "@/lib/brand";
 import { HEADER_HEIGHT } from "@/lib/scroll";
 
 const DARK_MYTH_SECTIONS = "#statement.bg-twilight, #gods, #stories, #places, #steps, #season, #closing";
@@ -94,7 +94,7 @@ export function SiteHeader() {
           {t.brandName}
         </Link>
 
-        <nav aria-label="주 메뉴" className="flex shrink-0 gap-2 text-xs sm:gap-4 sm:text-sm md:gap-6 lg:gap-8 md:text-base">
+        <nav aria-label={t.ui.header.navAria} className="flex shrink-0 gap-2 text-xs sm:gap-4 sm:text-sm md:gap-6 lg:gap-8 md:text-base">
           {NAV_ITEMS.filter((item) => item.key !== "mypage").map((item) => (
             <Link
               key={item.href}
@@ -114,7 +114,7 @@ export function SiteHeader() {
               isCurrent("/guide") ? "font-bold" : "font-medium hover:underline"
             }`}
           >
-            {CHAT.nav}
+            {t.ui.header.aiGuide}
           </Link>
         </nav>
 
@@ -136,8 +136,8 @@ export function SiteHeader() {
           <Link
             href={MYTH_ADMIN.href}
             aria-current={isCurrent(MYTH_ADMIN.href) ? "page" : undefined}
-            aria-label={MYTH_ADMIN.button}
-            title={MYTH_ADMIN.button}
+            aria-label={t.ui.header.adminMode}
+            title={t.ui.header.adminMode}
             className={`flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2 py-1.5 text-xs font-medium transition-[background-color,border-color] lg:px-2.5 lg:text-sm ${
               isCurrent(MYTH_ADMIN.href)
                 ? "border-current/35 bg-current/15 font-bold"
@@ -145,7 +145,7 @@ export function SiteHeader() {
             }`}
           >
             <Settings size={15} aria-hidden />
-            <span className="hidden lg:inline">{MYTH_ADMIN.button}</span>
+            <span className="hidden lg:inline">{t.ui.header.adminMode}</span>
           </Link>
           <LanguageSelect />
         </div>

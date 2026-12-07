@@ -19,7 +19,10 @@ import {
 import { MythImage } from "@/components/MythImage";
 import { MYTH_CONTAINER } from "@/components/MythSection";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { useLang } from "@/hooks/useLang";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
+import { regionLabel } from "@/lib/i18n";
+import { translateValue } from "@/lib/i18n-ui";
 import { ALL_STAGE_LIST, STAGE_REGIONS } from "@/lib/myth-game/registry";
 import type { MythRegion } from "@/lib/myth-game/types";
 import {
@@ -40,9 +43,18 @@ import {
   type StoryChapter,
   type TimeSlot,
 } from "@/lib/myth-package-builder";
-import { periodLabel, type MythPackage } from "@/lib/myth-packages";
+import { type MythPackage } from "@/lib/myth-packages";
 
 export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPackage[] }) {
+  const { lang, t } = useLang();
+  const m = t.mythPage;
+  const ui = t.ui.common;
+  const b = t.ui.mythBuilder;
+  const fmtRegion = (r: string) => (r === "전체" ? ui.all : regionLabel(lang, r));
+  const fmtCompanion = (c: string) => translateValue(ui.companions, c);
+  const fmtChapter = (c: string) => translateValue(ui.chapters, c);
+  const fmtTime = (s: string) => translateValue(ui.timeSlots, s);
+
   const templates: StarterTemplate[] = useMemo(() => {
     if (apiPackages.length === 0) return [...STARTER_TEMPLATES];
     return apiPackages.map(fromApiPackage);
@@ -100,7 +112,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
     setSelectedTemplateId(tpl.id);
     setPlan(createPlanFromTemplate(tpl));
     setActiveDay(1);
-    setFeedback(`「${tpl.title}」 이야기 코스를 불러왔어요. 원하는 장소를 더해 나만의 여정으로 완성해 보세요!`);
+    setFeedback(b.fbLoaded(tpl.title));
   }
 
   function changeNights(nights: number) {
@@ -140,7 +152,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
       });
       return { ...prev, days: nextDays };
     });
-    setFeedback(`${activeDay}일차 이야기에 「${meta.placeName}」을(를) 담았어요.`);
+    setFeedback(b.fbAdded(activeDay, meta.placeName));
   }
 
   function removeStop(dayNum: number, stopId: string) {
@@ -204,23 +216,21 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
       days: nextDays,
     }));
     setActiveDay(1);
-    setFeedback(
-      `${paletteRegion === "전체" ? "제주 전역" : `${paletteRegion} 권역`} 설화로 ${periodLabel(plan.nights)} 이야기 코스를 엮어 드렸어요.`,
-    );
+    setFeedback(b.fbAutoFilled(fmtRegion(paletteRegion), m.period(plan.nights)));
   }
 
   function handleSave() {
-    const trimmed = plan.title.trim() || "나만의 제주 신화 여정";
+    const trimmed = plan.title.trim() || b.defaultTripTitle;
     const savedRecord = savePlan({ ...plan, title: trimmed });
-    setFeedback(`「${savedRecord.title}」 코스를 저장했어요! 핸드폰 화면 아래에서 언제든 다시 꺼내 볼 수 있어요.`);
+    setFeedback(b.fbSaved(savedRecord.title));
   }
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(formatItineraryText(plan));
-      setFeedback("완성된 신화 이야기 코스를 클립보드에 복사했어요!");
+      setFeedback(b.fbCopied);
     } catch {
-      setFeedback("코스 복사에 실패했어요. 브라우저 권한을 확인해 주세요.");
+      setFeedback(b.fbCopyFailed);
     }
   }
 
@@ -231,14 +241,14 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
         <div className={`${MYTH_CONTAINER} flex flex-wrap items-end justify-between gap-2`}>
           <div>
             <p className="text-xs font-bold tracking-wider text-ocean-ink/80 uppercase">
-              STEP 01 · 이야기로 고르는 추천 신화 코스
+              {b.step1Eyebrow}
             </p>
             <h3 className="mt-1 font-display text-xl font-bold text-ink md:text-2xl">
-              어떤 설화의 흐름을 따라 제주를 걸어 볼까요?
+              {b.step1Title}
             </h3>
           </div>
           <span className="text-xs font-medium text-ocean-ink">
-            스크롤을 내리면 설화 코스가 가로로 펼쳐집니다 · 고르면 오른쪽 핸드폰 일정표에 담겨요
+            {b.step1Hint}
           </span>
         </div>
 
@@ -272,14 +282,14 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                       className="absolute inset-0 bg-linear-to-t from-ink/85 via-ink/20 to-transparent"
                     />
                     <span className="absolute left-3 top-3 rounded-pill bg-surface/90 px-2.5 py-0.5 text-[11px] font-bold text-ocean-ink backdrop-blur-sm">
-                      {periodLabel(tpl.nights)} · {tplStops}곳
+                      {m.period(tpl.nights)} · {ui.spots(tplStops)}
                     </span>
                     <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2 text-white">
                       <span className="text-xs font-bold drop-shadow">
-                        주인공 · {tpl.heroName}
+                        {b.heroPrefix} · {tpl.heroName}
                       </span>
                       <span className="rounded-pill bg-white/20 px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm">
-                        {tpl.recommendedFor}
+                        {fmtCompanion(tpl.recommendedFor)}
                       </span>
                     </div>
                   </div>
@@ -316,7 +326,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                         : "bg-island-sky text-ocean-ink hover:bg-primary hover:text-white"
                     }`}
                   >
-                    {isSelected ? "지금 짜고 있는 이야기" : "이 이야기 따라 코스 짜기"}
+                    {isSelected ? b.selectedCourse : b.pickCourse}
                   </button>
                 </div>
               </li>
@@ -334,31 +344,31 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
           <div className="space-y-4 rounded-card bg-surface p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-lg font-bold text-ink">
-                STEP 02 · 나만의 신화 여정 다듬기
+                {b.step2Title}
               </h3>
               <span className="text-xs font-semibold text-secondary">
-                서막 → 전개 → 절정 → 여운
+                {b.arcFlow}
               </span>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <label htmlFor="pkg-title" className="block text-xs font-bold text-ink/80">
-                  나의 신화 여행 제목
+                  {b.tripTitleLabel}
                 </label>
                 <input
                   id="pkg-title"
                   type="text"
                   value={plan.title}
                   onChange={(e) => setPlan((prev) => ({ ...prev, title: e.target.value }))}
-                  placeholder="예: 설문대할망의 발자취를 걷는 2박 3일"
+                  placeholder={b.tripTitlePlaceholder}
                   className="w-full rounded-pill border border-line bg-island-sky/35 px-4 py-2.5 text-sm font-medium text-ink"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-bold text-ink/80">여행 기간</span>
-                <div role="group" aria-label="여행 기간" className="flex gap-1.5">
+                <span className="block text-xs font-bold text-ink/80">{b.periodLabel}</span>
+                <div role="group" aria-label={b.periodLabel} className="flex gap-1.5">
                   {[0, 1, 2].map((nights) => (
                     <button
                       key={nights}
@@ -367,14 +377,14 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                       onClick={() => changeNights(nights)}
                       className="min-h-10 flex-1 rounded-pill border border-line bg-surface px-3 text-xs font-bold text-ink transition aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
                     >
-                      {periodLabel(nights)}
+                      {m.period(nights)}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-bold text-ink/80">함께 걷는 이</span>
+                <span className="block text-xs font-bold text-ink/80">{b.companionLabel}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {COMPANION_TYPES.map((who) => (
                     <button
@@ -384,7 +394,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                       onClick={() => setPlan((prev) => ({ ...prev, companion: who }))}
                       className="min-h-9 rounded-pill border border-line bg-surface px-3 text-xs font-semibold text-ink transition aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-white"
                     >
-                      {who}
+                      {fmtCompanion(who)}
                     </button>
                   ))}
                 </div>
@@ -399,7 +409,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                 className="size-12 shrink-0 rounded-2xl object-top shadow-sm"
               />
               <div className="min-w-0">
-                <p className="font-bold text-ink">이 코스의 주인공 · {plan.heroName}</p>
+                <p className="font-bold text-ink">{b.courseHeroPrefix} · {plan.heroName}</p>
                 <p className="text-ocean-ink/90">{plan.storyArc}</p>
               </div>
             </div>
@@ -422,7 +432,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                         : "bg-island-sky/70 text-ocean-ink hover:bg-island-sky"
                     }`}
                   >
-                    {d.day}일차 ({d.stops.length}곳)
+                    {b.dayWithStops(d.day, d.stops.length)}
                   </button>
                 ))}
               </div>
@@ -433,7 +443,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-secondary/40 bg-secondary/10 px-3.5 text-xs font-bold text-secondary transition hover:bg-secondary hover:text-white"
               >
                 <Wand2 size={14} aria-hidden="true" />
-                {paletteRegion === "전체" ? "전체" : paletteRegion} 이야기 코스 자동 추천
+                {b.autoFillButton(fmtRegion(paletteRegion))}
               </button>
             </div>
 
@@ -456,7 +466,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
 
                 {currentDayObj.stops.length === 0 ? (
                   <p className="rounded-card border border-dashed border-line py-8 text-center text-sm text-muted">
-                    아래 63곳 설화 장소에서 {currentDayObj.day}일차에 만날 이야기를 담아 보세요.
+                    {b.emptyDayHint(currentDayObj.day)}
                   </p>
                 ) : (
                   <ol className="space-y-2.5">
@@ -486,7 +496,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                             >
                               {STORY_CHAPTERS.map((ch) => (
                                 <option key={ch} value={ch}>
-                                  {ch}
+                                  {fmtChapter(ch)}
                                 </option>
                               ))}
                             </select>
@@ -502,18 +512,18 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                             >
                               {TIME_SLOTS.map((slot) => (
                                 <option key={slot} value={slot}>
-                                  {slot}
+                                  {fmtTime(slot)}
                                 </option>
                               ))}
                             </select>
                             <span className="font-bold text-ink">{stop.place}</span>
                             <span className="rounded-pill bg-surface px-2 py-0.5 text-[11px] text-muted">
-                              {stop.region}
+                              {fmtRegion(stop.region)}
                             </span>
                           </div>
                           <p className="text-xs leading-relaxed text-ink/85">{stop.story}</p>
                           <p className="text-[11px] text-ocean-ink">
-                            ✦ 현장에서 바라볼 포인트 · {stop.viewpoint}
+                            ✦ {b.viewpointPrefix} · {stop.viewpoint}
                           </p>
                           </div>
                         </div>
@@ -558,9 +568,9 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
           <div className="space-y-3 rounded-card bg-surface p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-lg font-bold text-ink">
-                설화가 깃든 장소 더 담기 → {activeDay}일차
+                {b.paletteTitle(activeDay)}
               </h3>
-              <span className="text-xs font-semibold text-secondary">{palettePlaces.length}곳</span>
+              <span className="text-xs font-semibold text-secondary">{ui.spots(palettePlaces.length)}</span>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -572,7 +582,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                   onClick={() => setPaletteRegion(reg)}
                   className="min-h-8 rounded-pill border border-line bg-surface px-3 text-xs font-semibold text-ink transition aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
                 >
-                  {reg}
+                  {fmtRegion(reg)}
                 </button>
               ))}
             </div>
@@ -581,7 +591,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
               type="search"
               value={paletteQuery}
               onChange={(e) => setPaletteQuery(e.target.value)}
-              placeholder="장소나 설화 키워드로 찾아 코스에 담기 (예: 용두암, 영실, 비양도, 폭포)…"
+              placeholder={b.palettePlaceholder}
               className="w-full rounded-pill border border-line bg-island-sky/30 px-4 py-2 text-sm text-ink"
             />
 
@@ -596,7 +606,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-ink">
                         {meta.placeName}{" "}
-                        <span className="font-normal text-muted">· {meta.region}</span>
+                        <span className="font-normal text-muted">· {fmtRegion(meta.region)}</span>
                       </p>
                       <p className="truncate text-[11px] text-muted">{meta.storyContext}</p>
                     </div>
@@ -610,7 +620,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                       }`}
                     >
                       <Plus size={12} aria-hidden="true" />
-                      {alreadyIn ? "또 담기" : "담기"}
+                      {alreadyIn ? b.addAgain : b.addPlace}
                     </button>
                   </li>
                 );
@@ -635,30 +645,30 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                 className="absolute inset-0 bg-linear-to-t from-ink/80 via-ink/15 to-transparent"
               />
               <span className="absolute bottom-2.5 left-3 rounded-pill bg-ink/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
-                주인공 · {plan.heroName}
+                {b.heroPrefix} · {plan.heroName}
               </span>
             </div>
 
             <div className="mt-3.5 space-y-1">
               <p className="inline-flex items-center gap-1 text-xs font-semibold text-secondary">
                 <Sparkles size={12} aria-hidden="true" />
-                {plan.theme} · {periodLabel(plan.nights)} · {plan.companion}
+                {plan.theme} · {m.period(plan.nights)} · {fmtCompanion(plan.companion)}
               </p>
               <p className="font-display text-lg font-bold leading-snug text-ink">
-                {plan.title || "나만의 제주 신화 여정"}
+                {plan.title || b.defaultTripTitle}
               </p>
-              <p className="text-[11px] text-muted">총 {totalStops}곳의 이야기가 이어집니다</p>
+              <p className="text-[11px] text-muted">{b.phoneStopsSummary(totalStops)}</p>
             </div>
 
             <ol className="mt-4 max-h-80 space-y-4 overflow-y-auto pr-1">
               {plan.days.map((d) => (
                 <li key={d.day}>
                   <p className="text-xs font-bold text-ink">
-                    {d.day}일차 <span className="font-medium text-muted">· {d.title}</span>
+                    {m.day(d.day)} <span className="font-medium text-muted">· {d.title}</span>
                   </p>
                   {d.stops.length === 0 ? (
                     <p className="mt-1.5 border-l-2 border-line pl-3 text-xs text-muted">
-                      아직 담긴 장소가 없어요.
+                      {b.phoneEmptyDay}
                     </p>
                   ) : (
                     <ul className="mt-2 space-y-2.5 border-l-2 border-line pl-3">
@@ -667,11 +677,11 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                           <span className="flex items-center gap-1 font-semibold text-ink">
                             <MapPin size={13} className="shrink-0 text-secondary" aria-hidden="true" />
                             <span className="rounded bg-island-sky px-1.5 py-0.5 text-[10px] font-bold text-ocean-ink">
-                              {s.chapter}
+                              {fmtChapter(s.chapter)}
                             </span>
                             <span className="truncate">{s.place}</span>
                             <span className="ml-auto shrink-0 text-[11px] font-normal text-muted">
-                              {s.time}
+                              {fmtTime(s.time)}
                             </span>
                           </span>
                           <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">
@@ -701,7 +711,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                 className="inline-flex min-h-10 items-center justify-center gap-1 rounded-pill bg-primary px-3 text-xs font-bold text-white transition hover:bg-primary-dark"
               >
                 <BookmarkCheck size={14} aria-hidden="true" />
-                코스 저장
+                {b.saveCourse}
               </button>
               <button
                 type="button"
@@ -709,7 +719,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                 className="inline-flex min-h-10 items-center justify-center gap-1 rounded-pill border border-line bg-surface px-3 text-xs font-bold text-ink transition hover:bg-island-sky/50"
               >
                 <Copy size={13} aria-hidden="true" />
-                이야기 복사
+                {b.copyCourse}
               </button>
             </div>
 
@@ -718,7 +728,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
               className="mt-2.5 flex min-h-10 items-center justify-center gap-1 rounded-pill bg-ink text-xs font-bold text-white transition hover:bg-ocean-ink"
             >
               <Compass size={14} aria-hidden="true" />
-              탐색에서 코스 설화 체험하기
+              {b.experienceInExplore}
               <ChevronRight size={14} aria-hidden="true" />
             </Link>
           </div>
@@ -727,7 +737,7 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
           {saved.length > 0 && (
             <div className="mx-auto w-full max-w-[340px] space-y-2 rounded-card bg-surface/95 p-4 shadow-sm">
               <p className="text-xs font-bold text-ocean-ink">
-                저장한 내 신화 코스 ({saved.length})
+                {b.savedCoursesTitle(saved.length)}
               </p>
               <ul className="space-y-1.5">
                 {saved.map((item) => (
@@ -740,14 +750,14 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
                       onClick={() => {
                         setPlan(item);
                         setActiveDay(1);
-                        setFeedback(`저장한 「${item.title}」 코스를 핸드폰 화면에 불러왔어요.`);
+                        setFeedback(b.fbLoaded(item.title));
                       }}
                       className="min-w-0 flex-1 text-left hover:text-secondary"
                     >
                       <p className="truncate font-bold text-ink">{item.title}</p>
                       <p className="text-[11px] text-muted">
-                        {periodLabel(item.nights)} · {item.companion} ·{" "}
-                        {item.days.reduce((s, d) => s + d.stops.length, 0)}곳
+                        {m.period(item.nights)} · {fmtCompanion(item.companion)} ·{" "}
+                        {ui.spots(item.days.reduce((s, d) => s + d.stops.length, 0))}
                       </p>
                     </button>
                     <button

@@ -26,11 +26,22 @@ export function useAuth() {
     if (error) throw error;
   }
 
+  async function signOut() {
+    const supabase = getSupabase();
+    if (!supabase) return;
+    await supabase.auth.signOut();
+  }
+
   return {
     loading,
     configured: supabaseConfigured,
     userId: session?.user.id,
+    email: session?.user.email,
+    userName:
+      (session?.user.user_metadata?.full_name as string | undefined) ??
+      (session?.user.user_metadata?.name as string | undefined),
     token: session?.access_token,
     signInWithGoogle,
+    signOut,
   };
 }

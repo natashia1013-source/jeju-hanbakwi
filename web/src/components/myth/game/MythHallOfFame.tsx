@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Crown, Heart, Lock, Sparkles, Trophy } from "lucide-react";
+import { useLang } from "@/hooks/useLang";
 import { TOTAL_MYTH_COUNT } from "@/lib/myth-game/badges";
 import {
   formatMasterTitle,
@@ -31,6 +32,7 @@ export function MythHallOfFame({
   onToggleLike,
   onSelectPlace,
 }: Props) {
+  const s = useLang().t.ui.smash;
   const [nickname, setNickname] = useState(myEntry?.nickname ?? "");
   const [favoritePlaceId, setFavoritePlaceId] = useState(myEntry?.placeId ?? "place:제주돌문화공원");
   const [message, setMessage] = useState(myEntry?.message ?? "");
@@ -45,22 +47,22 @@ export function MythHallOfFame({
     event.preventDefault();
     if (!isMaster) return;
     if (nickname.trim().length < 2) {
-      setNotice("닉네임을 2글자 이상 입력해 주세요.");
+      setNotice(s.hofErrNickname);
       return;
     }
     if (message.trim().length < 5) {
-      setNotice("가장 마음에 든 이유를 5글자 이상 남겨 주세요.");
+      setNotice(s.hofErrMessage);
       return;
     }
     const saved = onSaveEntry({ nickname, placeId: favoritePlaceId, message });
     if (saved) {
-      setNotice(`「${saved.honorificTitle}」 호칭으로 명예의 전당에 등재되었습니다!`);
+      setNotice(s.hofSavedNotice(saved.honorificTitle));
     }
   }
 
   return (
     <section
-      aria-label="제주 설화 마스터 명예의 전당"
+      aria-label={s.hofTitle}
       className="space-y-5 rounded-card border border-star-warm/30 bg-ink/80 p-5 shadow-xl shadow-midnight/50 sm:p-6"
     >
       {/* 헤더 & 인기 설화 요약 */}
@@ -68,19 +70,19 @@ export function MythHallOfFame({
         <div className="space-y-1">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold text-star-warm">
             <Trophy size={14} aria-hidden="true" />
-            63곳 완주 · 마스터 전용 라운지
+            {s.hofEyebrow}
           </p>
           <h2 className="font-display text-2xl font-bold text-star md:text-3xl">
-            제주 설화 마스터 명예의 전당
+            {s.hofTitle}
           </h2>
           <p className="text-sm text-star/80">
-            마스터들이 가장 마음에 든 설화를 나누고, 선택한 설화에 따라 고유 호칭을 수여받는 공간입니다.
+            {s.hofDesc}
           </p>
         </div>
 
         {topFavorites.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-star/65">마스터 최애 설화:</span>
+            <span className="text-xs font-semibold text-star/65">{s.hofTopFavorites}</span>
             {topFavorites.map((item, idx) => (
               <button
                 key={item.placeId}
@@ -100,24 +102,24 @@ export function MythHallOfFame({
         <div className="min-w-0 space-y-4 rounded-card border border-sea/25 bg-midnight/75 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-lg font-bold text-star">
-              {isMaster ? "내 마스터 호칭 & 설화 공유" : "마스터 전용 호칭 미리보기"}
+              {isMaster ? s.hofMyTitleHeading : s.hofPreviewHeading}
             </h3>
             {isMaster ? (
               <span className="inline-flex items-center gap-1 rounded-pill bg-star-warm/20 px-2.5 py-0.5 text-xs font-bold text-star-warm">
                 <Crown size={13} aria-hidden="true" />
-                등재 가능
+                {s.hofCanRegister}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-pill bg-night px-2.5 py-0.5 text-xs font-semibold text-star/70">
                 <Lock size={12} aria-hidden="true" />
-                {remaining}곳 남음
+                {s.hofRemaining(remaining)}
               </span>
             )}
           </div>
 
           {/* 실시간 수여 호칭 미리보기 배지 */}
           <div className="rounded-card border border-star-warm/45 bg-linear-to-r from-star-warm/15 via-night/90 to-sea/15 p-3.5">
-            <p className="text-[11px] font-semibold text-star/70">선택 설화 수여 호칭</p>
+            <p className="text-[11px] font-semibold text-star/70">{s.hofPreviewLabel}</p>
             <p className="mt-1 flex items-center gap-1.5 font-display text-base font-bold text-star-warm sm:text-lg">
               <Sparkles size={16} className="shrink-0" aria-hidden="true" />
               <span>{previewTitle}</span>
@@ -127,7 +129,7 @@ export function MythHallOfFame({
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="space-y-1">
               <label htmlFor="hof-place" className="block text-xs font-semibold text-star/80">
-                가장 마음에 든 설화 고르기
+                {s.hofSelectPlace}
               </label>
               <select
                 id="hof-place"
@@ -145,7 +147,7 @@ export function MythHallOfFame({
 
             <div className="space-y-1">
               <label htmlFor="hof-nickname" className="block text-xs font-semibold text-star/80">
-                마스터 닉네임 (2~16자)
+                {s.hofNicknameLabel}
               </label>
               <input
                 id="hof-nickname"
@@ -153,14 +155,14 @@ export function MythHallOfFame({
                 maxLength={16}
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder="예: 한라바람"
+                placeholder={s.hofNicknamePlaceholder}
                 className="w-full rounded-pill border border-sea/35 bg-ink px-4 py-2.5 text-sm text-star placeholder:text-star/45"
               />
             </div>
 
             <div className="space-y-1">
               <label htmlFor="hof-message" className="block text-xs font-semibold text-star/80">
-                마음에 든 이유 한 줄 공유 (5~120자)
+                {s.hofMessageLabel}
               </label>
               <textarea
                 id="hof-message"
@@ -171,8 +173,8 @@ export function MythHallOfFame({
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={
                   isMaster
-                    ? "이 설화가 가장 기억에 남았던 순간을 남겨 주세요."
-                    : "63곳을 모두 수집해 제주 설화 마스터가 되면 감상을 공유할 수 있어요."
+                    ? s.hofMessagePlaceholderMaster
+                    : s.hofMessagePlaceholderLocked
                 }
                 className="w-full rounded-card border border-sea/35 bg-ink px-4 py-2.5 text-sm text-star placeholder:text-star/45 disabled:opacity-55"
               />
@@ -192,9 +194,9 @@ export function MythHallOfFame({
               <Crown size={15} aria-hidden="true" />
               {isMaster
                 ? myEntry
-                  ? "내 호칭 · 최애 설화 업데이트"
-                  : "호칭 받고 명예의 전당 등재하기"
-                : `63곳 완주 시 등재 해금 (${clearedCount}/${TOTAL_MYTH_COUNT}곳)`}
+                  ? s.hofSubmitUpdate
+                  : s.hofSubmitNew
+                : s.hofSubmitLocked(clearedCount, TOTAL_MYTH_COUNT)}
             </button>
           </form>
         </div>
@@ -203,9 +205,9 @@ export function MythHallOfFame({
         <div className="min-w-0 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-lg font-bold text-star">
-              마스터들의 설화 이야기 ({entries.length})
+              {s.hofFeedTitle(entries.length)}
             </h3>
-            <span className="text-xs text-star/60">설화 배지를 누르면 지도에서 바로 열립니다</span>
+            <span className="text-xs text-star/60">{s.hofFeedHint}</span>
           </div>
 
           <ul className="space-y-3">
@@ -229,12 +231,12 @@ export function MythHallOfFame({
                         </span>
                         {entry.isMine && (
                           <span className="rounded-pill bg-star-warm/25 px-2 py-0.5 text-[10px] font-bold text-star-warm">
-                            내 호칭
+                            {s.hofMyBadge}
                           </span>
                         )}
                         {entry.isSample && (
                           <span className="rounded-pill bg-night px-2 py-0.5 text-[10px] text-star/60">
-                            예시 마스터
+                            {s.hofSampleBadge}
                           </span>
                         )}
                       </div>
@@ -244,7 +246,7 @@ export function MythHallOfFame({
                           onClick={() => onSelectPlace(entry.placeId)}
                           className="rounded-pill border border-sea/35 bg-night/80 px-2.5 py-0.5 font-semibold text-sea transition hover:border-sea hover:bg-sea hover:text-midnight"
                         >
-                          최애 설화 · {entry.placeName}
+                          {s.hofFavPrefix} · {entry.placeName}
                         </button>
                         <span>{entry.createdAt}</span>
                       </div>

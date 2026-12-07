@@ -8,13 +8,23 @@ import {
   BookmarkX,
   Compass,
   Crown,
+  LogIn,
+  LogOut,
   MapPin,
   Sparkles,
   Tag,
   Trash2,
+  UserCheck,
   Wand2,
 } from "lucide-react";
 import { MythImage } from "@/components/MythImage";
+import { Loading } from "@/components/States";
+import { btnPrimary } from "@/components/ui";
+import { useAuth } from "@/hooks/useAuth";
+import { useLang } from "@/hooks/useLang";
+import { regionLabel } from "@/lib/i18n";
+import { translateValue } from "@/lib/i18n-ui";
+import { canProceedWithConsent, saveConsentRecord } from "@/lib/privacy";
 import {
   groupBookmarksByRegion,
   groupBookmarksByTheme,
@@ -25,11 +35,21 @@ import { useHallOfFame } from "@/lib/myth-game/hall-of-fame";
 import { ALL_STAGE_LIST } from "@/lib/myth-game/registry";
 import { useClearedStages } from "@/lib/myth-game/storage";
 import { useSavedMythPackages } from "@/lib/myth-package-builder";
-import { periodLabel } from "@/lib/myth-packages";
 
 type GroupMode = "region" | "theme";
 
 export function MyPageContent() {
+  const { lang, t } = useLang();
+  const mp = t.ui.mypage;
+  const g = t.ui.guide;
+  const ui = t.ui.common;
+  const m = t.mythPage;
+  const fmtGroupLabel = (label: string) =>
+    groupMode === "region" ? regionLabel(lang, label) : translateValue(ui.mythThemes, label);
+  const { loading: authLoading, configured, token, email, userName, signInWithGoogle, signOut } = useAuth();
+  const [agreed, setAgreed] = useState(false);
+  const [loginError, setLoginError] = useState(false);
+  const canLogin = canProceedWithConsent(agreed);
   const { bookmarks, removeBookmark } = useMythBookmarks();
   const { clearedList } = useClearedStages();
   const { myEntry } = useHallOfFame();
@@ -63,46 +83,149 @@ export function MyPageContent() {
               )}
               {currentRank.isMaster && myEntry ? myEntry.honorificTitle : currentRank.title}
             </p>
-            <h1 className="font-display text-3xl font-bold text-ink md:text-4xl">마이페이지</h1>
+            <h1 className="font-display text-3xl font-bold text-ink md:text-4xl">{t.nav.mypage}</h1>
             <p className="text-sm text-muted">
-              찜해 둔 관심 설화를 위치와 내용별로 모아 보고, AI 가이드에서 나만의 설화 여행 코스를 추천받으세요.
+              {mp.subtitle}
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <div className="rounded-card bg-island-sky/45 px-4 py-3 text-center">
-              <p className="text-[11px] font-semibold text-ocean-ink">찜한 설화</p>
+              <p className="text-[11px] font-semibold text-ocean-ink">{mp.statBookmarks}</p>
               <p className="font-display text-2xl font-bold text-ink">{bookmarks.length}</p>
             </div>
             <div className="rounded-card bg-island-sky/45 px-4 py-3 text-center">
-              <p className="text-[11px] font-semibold text-ocean-ink">탐색 도감</p>
+              <p className="text-[11px] font-semibold text-ocean-ink">{mp.statCleared}</p>
               <p className="font-display text-2xl font-bold text-ink">
                 {clearedCount}
                 <span className="text-xs font-normal text-muted">/{TOTAL_MYTH_COUNT}</span>
               </p>
             </div>
             <div className="rounded-card bg-island-sky/45 px-4 py-3 text-center">
-              <p className="text-[11px] font-semibold text-ocean-ink">저장 코스</p>
+              <p className="text-[11px] font-semibold text-ocean-ink">{mp.statSavedCourses}</p>
               <p className="font-display text-2xl font-bold text-ink">{savedCourses.length}</p>
             </div>
           </div>
         </header>
 
+        {/* 로그인 상태 / 비로그인 시 로그인 안내 */}
+        <section aria-label={mp.loginBannerTitle} className="rounded-card bg-surface p-5 shadow-sm sm:p-6">
+          {authLoading ? (
+            <Loading text={g.loginLoading} />
+          ) : token ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
+                <UserCheck size={18} className="shrink-0 text-secondary" aria-hidden="true" />
+                <span>{mp.loggedInAs(userName || email || g.you)}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/guide"
+                  className="text-xs font-bold text-secondary hover:underline"
+                >
+                  {mp.loginGuideLink}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-line px-3.5 text-xs font-semibold text-muted transition hover:border-ink hover:text-ink"
+                >
+                  <LogOut size={13} aria-hidden="true" />
+                  {mp.logoutBtn}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="space-y-1">
+                  <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink sm:text-xl">
+                    <LogIn size={19} className="text-primary" aria-hidden="true" />
+                    {mp.loginBannerTitle}
+                  </h2>
+                  <p className="text-sm text-muted">{mp.loginBannerBody}</p>
+                </div>
+                <Link href="/guide" className="text-xs font-bold text-secondary hover:underline">
+                  {mp.loginGuideLink}
+                </Link>
+              </div>
+
+              {configured ? (
+                <div className="space-y-3">
+                  <div className="space-y-1.5 rounded-card border border-line bg-island-sky/25 p-4 text-sm">
+                    <p className="font-bold text-ink">{g.consentTitle}</p>
+                    <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
+                      <li>{g.consentItemsLabel}: {g.consentItems}</li>
+                      <li>{g.consentPurposeLabel}: {g.consentPurpose}</li>
+                      <li>{g.consentRetentionLabel}: {g.consentRetention}</li>
+                    </ul>
+                    <p className="text-xs text-muted">{g.consentRefusal}</p>
+                    <div className="pt-0.5">
+                      <Link href="/privacy" className="text-xs font-semibold text-primary underline">
+                        {g.consentPolicyLink}
+                      </Link>
+                    </div>
+                  </div>
+
+                  <label className="flex cursor-pointer items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-4 w-4 accent-primary"
+                      checked={agreed}
+                      onChange={(event) => setAgreed(event.target.checked)}
+                    />
+                    <span>{g.consentCheckbox}</span>
+                  </label>
+
+                  {!canLogin && (
+                    <p className="text-xs text-muted">{g.consentRequiredHint}</p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      className={`${btnPrimary} disabled:cursor-not-allowed disabled:opacity-50`}
+                      disabled={!canLogin}
+                      onClick={() => {
+                        if (!canProceedWithConsent(agreed)) return;
+                        setLoginError(false);
+                        saveConsentRecord();
+                        void signInWithGoogle("/mypage").catch(() => setLoginError(true));
+                      }}
+                    >
+                      {g.login}
+                    </button>
+                    {loginError && (
+                      <p role="alert" className="text-xs font-semibold text-primary">
+                        {g.loginUnavailable}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="rounded-card border border-line bg-island-sky/25 px-4 py-3 text-xs text-muted">
+                  {g.loginUnavailable}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+
         {/* 1. 찜한 설화 보관함 (위치별 · 관련 설화 내용별 분류 + AI 가이드 코스 추천 연동) */}
-        <section aria-label="찜한 설화 보관함" className="space-y-5 rounded-card bg-surface p-6 shadow-sm">
+        <section aria-label={mp.bookmarksHeading(bookmarks.length)} className="space-y-5 rounded-card bg-surface p-6 shadow-sm">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1">
               <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-ink">
                 <Bookmark size={22} className="text-secondary" aria-hidden="true" />
-                내가 찜한 설화 ({bookmarks.length})
+                {mp.bookmarksHeading(bookmarks.length)}
               </h2>
               <p className="text-sm text-muted">
-                위치(권역)나 관련 설화 주제로 분류해 보고, 마음에 드는 묶음으로 바로 여행 코스를 추천받으세요.
+                {mp.bookmarksDesc}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div role="tablist" aria-label="찜한 설화 분류 기준" className="flex rounded-pill bg-island-sky/60 p-1">
+              <div role="tablist" aria-label={mp.tabRegion} className="flex rounded-pill bg-island-sky/60 p-1">
                 <button
                   type="button"
                   role="tab"
@@ -113,7 +236,7 @@ export function MyPageContent() {
                   }`}
                 >
                   <MapPin size={13} aria-hidden="true" />
-                  위치별 분류
+                  {mp.tabRegion}
                 </button>
                 <button
                   type="button"
@@ -125,7 +248,7 @@ export function MyPageContent() {
                   }`}
                 >
                   <Tag size={13} aria-hidden="true" />
-                  설화 내용별 분류
+                  {mp.tabTheme}
                 </button>
               </div>
 
@@ -135,7 +258,7 @@ export function MyPageContent() {
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-pill bg-primary px-4 text-xs font-bold text-white transition hover:bg-primary-dark"
                 >
                   <Wand2 size={14} aria-hidden="true" />
-                  찜한 전체 설화로 AI 코스 추천받기
+                  {mp.allBookmarksAiCta}
                 </Link>
               )}
             </div>
@@ -144,24 +267,24 @@ export function MyPageContent() {
           {bookmarks.length === 0 ? (
             <div className="space-y-4 rounded-card border border-dashed border-line bg-island-sky/25 px-6 py-12 text-center">
               <p className="font-display text-lg font-bold text-ink">
-                아직 찜해 둔 설화가 없어요
+                {mp.emptyTitle}
               </p>
               <p className="text-sm text-muted">
-                홈이나 탐색, 신화 여행에서 마음에 드는 설화 카드의 <strong>찜</strong> 버튼을 누르면 이곳에 위치와 주제별로 자동 정리됩니다.
+                {mp.emptyBody}
               </p>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 <Link
                   href="/explore"
                   className="inline-flex min-h-10 items-center rounded-pill bg-ink px-5 text-sm font-bold text-white hover:bg-ocean-ink"
                 >
-                  홈에서 설화 둘러보기
+                  {mp.browseHomeCta}
                 </Link>
                 <Link
                   href="/myth-smash"
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-line bg-surface px-5 text-sm font-bold text-ink hover:bg-island-sky/40"
                 >
                   <Compass size={15} aria-hidden="true" />
-                  탐색에서 63곳 체험하기
+                  {mp.browseExploreCta}
                 </Link>
               </div>
             </div>
@@ -175,10 +298,10 @@ export function MyPageContent() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="rounded-pill bg-ink px-3 py-1 text-xs font-bold text-white">
-                        {group.label}
+                        {fmtGroupLabel(group.label)}
                       </span>
                       <span className="text-xs font-semibold text-ocean-ink">
-                        {group.items.length}편
+                        {ui.stories(group.items.length)}
                       </span>
                     </div>
                     <Link
@@ -186,7 +309,7 @@ export function MyPageContent() {
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-secondary/40 bg-surface px-3.5 text-xs font-bold text-secondary transition hover:bg-secondary hover:text-white"
                     >
                       <Wand2 size={13} aria-hidden="true" />
-                      「{group.label}」 설화로 AI 코스 추천
+                      {mp.groupAiCta(fmtGroupLabel(group.label))}
                     </Link>
                   </div>
 
@@ -206,10 +329,10 @@ export function MyPageContent() {
                           <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap gap-1 text-[11px]">
                               <span className="rounded-pill bg-island-sky px-2 py-0.5 font-semibold text-ocean-ink">
-                                {item.region}
+                                {regionLabel(lang, item.region)}
                               </span>
                               <span className="rounded-pill bg-secondary/10 px-2 py-0.5 font-semibold text-secondary">
-                                {item.themeCategory}
+                                {translateValue(ui.mythThemes, item.themeCategory)}
                               </span>
                             </div>
                             <h3 className="truncate font-bold text-ink">{item.place}</h3>
@@ -226,7 +349,7 @@ export function MyPageContent() {
                             href="/myth-smash"
                             className="font-semibold text-secondary hover:underline"
                           >
-                            탐색에서 보기
+                            {mp.viewInExplore}
                           </Link>
                           <button
                             type="button"
@@ -234,7 +357,7 @@ export function MyPageContent() {
                             className="inline-flex items-center gap-1 text-muted hover:text-ink"
                           >
                             <BookmarkX size={14} aria-hidden="true" />
-                            찜 해제
+                            {ui.bookmarkRemove}
                           </button>
                         </div>
                       </li>
@@ -248,18 +371,18 @@ export function MyPageContent() {
 
         {/* 2. 저장한 신화 여행 코스 & 획득 보상 배지 */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <section aria-label="저장한 신화 여행 코스" className="space-y-4 rounded-card bg-surface p-6 shadow-sm">
+          <section aria-label={mp.savedCoursesHeading(savedCourses.length)} className="space-y-4 rounded-card bg-surface p-6 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold text-ink">
-                저장한 신화 여행 코스 ({savedCourses.length})
+                {mp.savedCoursesHeading(savedCourses.length)}
               </h2>
               <Link href="/myth#packages" className="text-xs font-bold text-secondary hover:underline">
-                코스 더 짜기 →
+                {mp.moreCoursesLink}
               </Link>
             </div>
             {savedCourses.length === 0 ? (
               <p className="rounded-card bg-island-sky/25 p-5 text-sm text-muted">
-                신화 여행 화면에서 나만의 이야기 코스를 저장하면 여기에서 다시 볼 수 있어요.
+                {mp.savedCoursesEmpty}
               </p>
             ) : (
               <ul className="space-y-2.5">
@@ -271,13 +394,13 @@ export function MyPageContent() {
                     <div className="min-w-0">
                       <p className="truncate font-bold text-ink">{course.title}</p>
                       <p className="text-xs text-muted">
-                        {periodLabel(course.nights)} · {course.companion} ·{" "}
-                        {course.days.reduce((s, d) => s + d.stops.length, 0)}곳
+                        {m.period(course.nights)} · {translateValue(ui.companions, course.companion)} ·{" "}
+                        {ui.spots(course.days.reduce((s, d) => s + d.stops.length, 0))}
                       </p>
                     </div>
                     <button
                       type="button"
-                      aria-label={`${course.title} 삭제`}
+                      aria-label={`${course.title} ${ui.bookmarkRemove}`}
                       onClick={() => removePlan(course.id)}
                       className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-ink"
                     >
@@ -289,18 +412,18 @@ export function MyPageContent() {
             )}
           </section>
 
-          <section aria-label="획득한 보상 배지" className="space-y-4 rounded-card bg-surface p-6 shadow-sm">
+          <section aria-label={mp.badgesHeading(earnedBadges.length)} className="space-y-4 rounded-card bg-surface p-6 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold text-ink">
-                획득한 보상 배지 ({earnedBadges.length})
+                {mp.badgesHeading(earnedBadges.length)}
               </h2>
               <Link href="/myth-smash" className="text-xs font-bold text-secondary hover:underline">
-                도감 모으기 →
+                {mp.collectBadgesLink}
               </Link>
             </div>
             {earnedBadges.length === 0 ? (
               <p className="rounded-card bg-island-sky/25 p-5 text-sm text-muted">
-                탐색에서 설화 10곳을 수집할 때마다 보상 배지가 열리고, 63곳을 모두 모으면 「제주 설화 마스터」가 됩니다.
+                {mp.badgesEmpty}
               </p>
             ) : (
               <ul className="flex flex-wrap gap-2">
@@ -312,7 +435,7 @@ export function MyPageContent() {
                     }`}
                   >
                     {badge.isMaster ? <Crown size={14} aria-hidden="true" /> : <Award size={14} aria-hidden="true" />}
-                    {badge.title} ({badge.threshold}곳)
+                    {badge.title} ({ui.spots(badge.threshold)})
                   </li>
                 ))}
               </ul>

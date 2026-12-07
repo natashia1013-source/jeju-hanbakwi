@@ -28,7 +28,9 @@ const STEP_ICONS = [Sparkles, BookOpen, Footprints];
 const SECTION_IDS = ["intro", "packages", "statement", "gods", "stories", "places", "steps", "season", "closing"];
 
 export function MythContent() {
-  const m = useLang().t.mythPage; // 고른 언어의 신화 화면 문구
+  const { t } = useLang();
+  const m = t.mythPage; // 고른 언어의 신화 화면 문구
+  const b = t.ui.mythBuilder;
   const sections: ProgressItem[] = SECTION_IDS.map((id) => ({ id, label: m.sections[id] ?? id }));
   const { state, retry } = useMythData();
   const data = state.status === "ready" ? state.data : null;
@@ -44,7 +46,7 @@ export function MythContent() {
         <div className={MYTH_CONTAINER}>
           <WordReveal text={m.packagesTitle} className="text-3xl font-bold leading-snug md:text-5xl" />
           <p className="mt-4 max-w-2xl text-sm text-ocean-ink md:text-base">
-            하나의 신화 이야기 흐름을 따라 제주를 걷는 코스를 추천받고, 63곳의 설화 장소를 더해 뜻깊은 나만의 여행 코스를 완성해 보세요.
+            {b.introBody}
           </p>
           {state.status === "loading" && <Loading text={m.loading} />}
           {state.status === "error" && (

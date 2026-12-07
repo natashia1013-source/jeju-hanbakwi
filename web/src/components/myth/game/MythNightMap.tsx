@@ -1,5 +1,6 @@
 "use client";
 
+import { useLang } from "@/hooks/useLang";
 import { PROTOTYPE_STAGE_IDS } from "@/lib/myth-game/registry";
 import type { MythStageMeta } from "@/lib/myth-game/types";
 
@@ -19,6 +20,7 @@ function projectJeju(lng: number, lat: number) {
 }
 
 export function MythNightMap({ stages, selectedId, clearedIds, onSelect }: Props) {
+  const s = useLang().t.ui.smash;
   const compactMode = stages.length > 16;
 
   return (
@@ -70,9 +72,9 @@ export function MythNightMap({ stages, selectedId, clearedIds, onSelect }: Props
 
       {/* 방위 및 안내 */}
       <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-pill bg-midnight/75 px-3 py-1 text-[11px] font-semibold text-sea backdrop-blur-sm">
-        <span>북 ↑</span>
+        <span>{s.mapNorth}</span>
         <span className="text-star/40">|</span>
-        <span className="text-star/85">{stages.length}곳 별빛 핀</span>
+        <span className="text-star/85">{s.mapPinCount(stages.length)}</span>
       </div>
 
       {/* 63곳 지도 핀 */}
@@ -135,13 +137,13 @@ export function MythNightMap({ stages, selectedId, clearedIds, onSelect }: Props
 
       <div className="pointer-events-none absolute bottom-2.5 right-3 flex flex-wrap items-center gap-2.5 rounded-pill bg-midnight/75 px-3 py-1 text-[10px] text-star/80 backdrop-blur-sm">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block size-2 rounded-full bg-sea" /> 플레이
+          <span className="inline-block size-2 rounded-full bg-sea" /> {s.mapPlay}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block size-2 rounded-full bg-star-warm" /> 수집 완료
+          <span className="inline-block size-2 rounded-full bg-star-warm" /> {s.mapCleared}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block size-2 rounded-full bg-cotton" /> 해설 전용
+          <span className="inline-block size-2 rounded-full bg-cotton" /> {s.mapArchive}
         </span>
       </div>
     </div>

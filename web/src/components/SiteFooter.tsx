@@ -30,7 +30,7 @@ export function SiteFooter() {
             ))}
             <li>
               <Link href="/privacy" className="font-semibold text-white/75 hover:text-white">
-                개인정보 처리방침
+                {t.ui.header.privacyPolicy}
               </Link>
             </li>
           </ul>

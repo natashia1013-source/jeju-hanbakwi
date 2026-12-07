@@ -21,7 +21,9 @@ type Props = {
 
 export function StoryCard({ story, placeFirst = false, regionLabel }: Props) {
   const { image } = story;
-  const m = useLang().t.mythPage; // 카드의 고정 문구만 번역(이야기 내용은 서버 데이터라 한국어)
+  const { t } = useLang();
+  const m = t.mythPage; // 카드의 고정 문구만 번역(이야기 내용은 서버 데이터라 한국어)
+  const ui = t.ui.common;
   // 사진 주소가 없거나 불러오지 못하면 사진 자리로 바꿉니다.
   const [failed, setFailed] = useState(!image.src);
   const { isBookmarked, toggleBookmark } = useMythBookmarks();
@@ -32,7 +34,7 @@ export function StoryCard({ story, placeFirst = false, regionLabel }: Props) {
       <button
         type="button"
         aria-pressed={saved}
-        aria-label={saved ? `${story.title} 북마크 해제` : `${story.title} 북마크 저장`}
+        aria-label={saved ? `${story.title} ${ui.bookmarkRemove}` : `${story.title} ${ui.bookmarkSaveLong}`}
         onClick={() => toggleBookmark(bookmarkFromStory(story))}
         className={`absolute right-3 top-3 z-10 inline-flex min-h-9 items-center gap-1 rounded-pill px-3 text-xs font-bold shadow-md backdrop-blur-sm transition ${
           saved
@@ -41,7 +43,7 @@ export function StoryCard({ story, placeFirst = false, regionLabel }: Props) {
         }`}
       >
         <Bookmark size={14} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
-        {saved ? "찜함" : "찜"}
+        {saved ? ui.bookmarkSaved : ui.bookmarkSave}
       </button>
       {failed ? (
         <PhotoSlot label={story.place ?? story.title} className="aspect-4/3" />

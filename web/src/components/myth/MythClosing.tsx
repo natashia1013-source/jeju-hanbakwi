@@ -17,7 +17,9 @@ import { revealedCount } from "@/lib/scroll";
 
 // 서버에서 받기 전(또는 받지 못했을 때)에는 빈 목록이 와서, 이름 구름 없이 문장과 바닥글만 보입니다.
 export function MythClosing({ packages, gods }: { packages: MythPackage[]; gods: MythGod[] }) {
-  const m = useLang().t.mythPage; // 고른 언어의 신화 화면 문구
+  const { t } = useLang();
+  const m = t.mythPage; // 고른 언어의 신화 화면 문구
+  const hdr = t.ui.header;
   // 화면을 채우는 이름들: 신 이름과 장소 이름을 번갈아 섞습니다.
   const cloud = useMemo(
     () => nameCloud(gods.map((g) => g.name), mythPlaces(packages).map((p) => p.place)),
@@ -80,7 +82,7 @@ export function MythClosing({ packages, gods }: { packages: MythPackage[]; gods:
           <p className="text-2xl font-bold leading-snug text-white/90 md:text-[28px]">
             {m.heroLines.join(" ")}
             <Link href={MYTH_ADMIN.href} className="mt-4 block w-fit text-sm font-semibold text-white/75 hover:text-white">
-              {MYTH_ADMIN.title}
+              {hdr.adminTitle}
             </Link>
           </p>
           <nav aria-label={m.footerTrips}>
@@ -115,7 +117,7 @@ export function MythClosing({ packages, gods }: { packages: MythPackage[]; gods:
               </li>
               <li>
                 <Link href="/privacy" className="font-semibold text-white/75 hover:text-white">
-                  개인정보 처리방침
+                  {hdr.privacyPolicy}
                 </Link>
               </li>
             </ul>

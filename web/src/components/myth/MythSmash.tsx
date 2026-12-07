@@ -7,6 +7,8 @@ import { Empty, ErrorState, Loading } from "@/components/States";
 import { useLang } from "@/hooks/useLang";
 import { useMythStories } from "@/hooks/useMythStories";
 import { MYTH_SMASH_TITLE } from "@/lib/brand";
+import { regionLabel } from "@/lib/i18n";
+import { kindLabel } from "@/lib/i18n-myth";
 import { bookmarkFromStage, bookmarkKeyForStage, useMythBookmarks } from "@/lib/myth-bookmarks";
 import {
   MYTH_BADGES,
@@ -42,6 +44,9 @@ function normalizeQuery(value: string) {
 export function MythSmash({ storyboards }: { storyboards: Record<string, SmashStoryboard> }) {
   const { state, retry } = useMythStories();
   const { lang, t } = useLang();
+  const s = t.ui.smash;
+  const ui = t.ui.common;
+  const fmtRegion = (r: string) => (r === "전체" ? ui.all : regionLabel(lang, r));
   const { clearedList, markCleared } = useClearedStages();
   const { entries: hallEntries, likedIds, myEntry, saveMasterEntry, toggleLike } = useHallOfFame();
   const { isBookmarked, toggleBookmark } = useMythBookmarks();
@@ -130,13 +135,13 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
           <div className="space-y-2">
             <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-sea uppercase">
               <Compass size={14} aria-hidden="true" />
-              제주 63곳 밤바다 인터랙티브 설화 아카이브
+              {s.eyebrow}
             </p>
             <h1 className="font-display text-3xl font-bold text-star md:text-5xl">
               {lang === "ko" ? MYTH_SMASH_TITLE : t.nav.smash}
             </h1>
             <p className="max-w-2xl text-sm text-star/80 md:text-base">
-              제주 전역 63곳에 깃든 설화를 캔버스에서 직접 조작해 깨우고, 마음에 드는 설화는 북마크로 찜해 마이페이지와 AI 가이드에서 여행 코스로 이어 보세요.
+              {s.description}
             </p>
           </div>
 
@@ -158,12 +163,12 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
               </p>
               <p className="font-display text-lg font-bold text-star">
                 {totalClearedCount}{" "}
-                <span className="text-sm text-star/55">/ {ALL_STAGE_LIST.length}곳</span>
+                <span className="text-sm text-star/55">/ {ui.spots(ALL_STAGE_LIST.length)}</span>
               </p>
               <p className="text-[11px] text-sea/85">
                 {nextBadgeInfo
-                  ? `다음 배지(${nextBadgeInfo.badge.threshold}곳)까지 ${nextBadgeInfo.remaining}곳`
-                  : "전 설화 완주 · 마스터 등급"}
+                  ? s.nextBadge(nextBadgeInfo.badge.threshold, nextBadgeInfo.remaining)
+                  : s.masterComplete}
               </p>
             </div>
           </div>
@@ -171,16 +176,16 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
 
         {/* 도감 수집 보상 배지 (10곳마다 배지 · 63곳 제주 설화 마스터) */}
         <section
-          aria-label="도감 보상 배지"
+          aria-label={s.badgeShelfTitle}
           className="rounded-card border border-sea/20 bg-ink/60 p-4"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-base font-bold text-star sm:text-lg">
-              도감 수집 보상 배지
+              {s.badgeShelfTitle}
             </h2>
             <span className="text-xs text-star/70">
-              10곳마다 배지 획득 · 63곳 모두 수집 시{" "}
-              <strong className="text-star-warm">제주 설화 마스터</strong>
+              {s.badgeShelfHint}{" "}
+              <strong className="text-star-warm">{s.masterTitle}</strong>
             </span>
           </div>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
@@ -199,7 +204,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                 >
                   <div className="flex items-center justify-between gap-1 text-[11px] font-bold">
                     <span className={earned ? (badge.isMaster ? "text-star-warm" : "text-sea") : "text-star/45"}>
-                      {badge.threshold}곳
+                      {ui.spots(badge.threshold)}
                     </span>
                     {earned ? (
                       badge.isMaster ? (
@@ -213,7 +218,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                   </div>
                   <p className="truncate font-display text-xs font-bold">{badge.title}</p>
                   <p className="truncate text-[10px] opacity-80">
-                    {earned ? "획득 완료" : `${badge.threshold - totalClearedCount}곳 남음`}
+                    {earned ? s.badgeEarned : s.badgeRemaining(badge.threshold - totalClearedCount)}
                   </p>
                 </li>
               );
@@ -224,7 +229,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
         {/* API 상태 배너 (로딩 · 오류 재시도) */}
         {state.status === "loading" && (
           <div className="rounded-card border border-sea/25 bg-ink/70 px-4">
-            <Loading text="설화 원문과 출처 데이터를 불러오는 중이에요…" />
+            <Loading text={s.loadingStories} />
           </div>
         )}
         {state.status === "error" && (
@@ -249,12 +254,12 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
         ) : (
           <div className="space-y-8">
             {/* 대표 3곳 추천 무대 */}
-            <section aria-label="대표 3곳 추천 무대" className="space-y-3">
+            <section aria-label={s.featuredTitle} className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-bold text-star md:text-2xl">
-                  추천 대표 무대 · 3곳
+                  {s.featuredTitle}
                 </h2>
-                <span className="text-xs text-sea">전체 62곳 플레이 + 해설 전용 1곳</span>
+                <span className="text-xs text-sea">{s.featuredSub}</span>
               </div>
 
               <div className="grid gap-4 md:grid-cols-3">
@@ -275,16 +280,16 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="rounded-pill bg-night px-2.5 py-0.5 font-semibold text-sea">
-                            {meta.region} · {meta.mechanicLabel}
+                            {fmtRegion(meta.region)} · {meta.mechanicLabel}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <span className={`font-semibold ${cleared ? "text-star-warm" : "text-star/55"}`}>
-                              {cleared ? "★ 수집" : "미탐험"}
+                              {cleared ? s.clearedBadge : s.unplayedBadge}
                             </span>
                             <button
                               type="button"
                               aria-pressed={savedBm}
-                              aria-label={savedBm ? `${meta.placeName} 찜 해제` : `${meta.placeName} 찜하기`}
+                              aria-label={savedBm ? `${meta.placeName} ${ui.bookmarkRemove}` : `${meta.placeName} ${ui.bookmarkSaveLong}`}
                               onClick={() => toggleBookmark(bookmarkFromStage(meta))}
                               className={`inline-flex size-8 items-center justify-center rounded-full border transition ${
                                 savedBm
@@ -298,7 +303,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                         </div>
                         <h3 className="font-display text-2xl font-bold text-star">{meta.placeName}</h3>
                         <p className="text-sm leading-relaxed text-star/85">{meta.storyContext}</p>
-                        <p className="text-xs text-star-warm">[창작] {meta.creativeObject}</p>
+                        <p className="text-xs text-star-warm">{s.creativeTag} {meta.creativeObject}</p>
                       </div>
 
                       <div className="flex items-center gap-2 pt-1">
@@ -308,7 +313,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                           className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill bg-sea px-4 text-sm font-bold text-midnight transition hover:brightness-110 active:scale-[0.98]"
                         >
                           <Play size={15} fill="currentColor" aria-hidden="true" />
-                          {cleared ? "다시 플레이" : "무대 입장"}
+                          {cleared ? s.replayBtn : s.enterStageBtn}
                         </button>
                         <button
                           type="button"
@@ -318,7 +323,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                           }}
                           className="min-h-11 rounded-pill border border-star/20 px-3.5 text-xs font-semibold text-star/85 transition hover:border-sea"
                         >
-                          고증 보기
+                          {s.loreBtn}
                         </button>
                       </div>
                     </div>
@@ -332,7 +337,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
               <div className="min-w-0 space-y-4">
                 {/* 권역 칩 필터 */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div role="group" aria-label="권역 필터" className="flex flex-wrap gap-1.5">
+                  <div role="group" aria-label={t.regionsTitle} className="flex flex-wrap gap-1.5">
                     {STAGE_REGIONS.map((region) => (
                       <button
                         key={region}
@@ -341,17 +346,17 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                         onClick={() => setRegionFilter(region)}
                         className="min-h-9 rounded-pill border border-sea/25 bg-ink/80 px-3.5 text-xs font-semibold text-star transition hover:border-sea aria-pressed:border-sea aria-pressed:bg-sea aria-pressed:text-midnight"
                       >
-                        {region}
+                        {fmtRegion(region)}
                       </button>
                     ))}
                   </div>
 
-                  <div role="group" aria-label="수집 필터" className="flex gap-1.5">
+                  <div role="group" aria-label={s.filterAll} className="flex gap-1.5">
                     {(
                       [
-                        ["all", "전체"],
-                        ["unplayed", "미탐험"],
-                        ["cleared", "수집 완료"],
+                        ["all", s.filterAll],
+                        ["unplayed", s.filterUnplayed],
+                        ["cleared", s.filterCleared],
                       ] as const
                     ).map(([key, label]) => (
                       <button
@@ -381,10 +386,10 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                 <div className="space-y-3 rounded-card border border-sea/20 bg-ink/65 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="smash-search" className="text-sm font-bold text-star">
-                      63곳 설화 장소 탐색
+                      {s.searchLabel}
                     </label>
                     <span role="status" className="text-xs font-semibold text-sea">
-                      {filteredStages.length} / {ALL_STAGE_LIST.length}곳
+                      {filteredStages.length} / {ui.spots(ALL_STAGE_LIST.length)}
                     </span>
                   </div>
                   <input
@@ -392,13 +397,13 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="용두암, 영실, 비양도, 산방산, 정방폭포, 마라도…"
+                    placeholder={s.searchPlaceholder}
                     className="w-full rounded-pill border border-sea/35 bg-midnight px-4 py-2.5 text-sm text-star placeholder:text-star/50"
                   />
 
                   {filteredStages.length > 0 ? (
                     <ul
-                      aria-label="63곳 설화 장소 목록"
+                      aria-label={s.searchLabel}
                       className="flex max-h-56 flex-wrap gap-2 overflow-y-auto pr-1"
                     >
                       {filteredStages.map((meta) => {
@@ -423,8 +428,8 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                     </ul>
                   ) : (
                     <Empty
-                      title="조건에 맞는 장소가 없어요."
-                      hint="검색어나 권역·수집 필터를 바꿔 보세요."
+                      title={s.emptyTitle}
+                      hint={s.emptyHint}
                     />
                   )}
                 </div>
@@ -438,12 +443,12 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="rounded-pill bg-sea/15 px-3 py-1 text-xs font-bold text-sea">
-                      {selectedMeta.region} · {selectedMeta.mechanicLabel}
+                      {fmtRegion(selectedMeta.region)} · {selectedMeta.mechanicLabel}
                     </span>
                     {selectedMeta.sensitiveProtected && (
                       <span className="inline-flex items-center gap-1 rounded-pill bg-star-warm/15 px-2.5 py-1 text-[11px] font-bold text-star-warm">
                         <ShieldCheck size={12} aria-hidden="true" />
-                        보호 순화
+                        {s.protectedTag}
                       </span>
                     )}
                   </div>
@@ -458,7 +463,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                     }`}
                   >
                     <Bookmark size={13} fill={selectedBookmarked ? "currentColor" : "none"} aria-hidden="true" />
-                    {selectedBookmarked ? "찜함" : "설화 찜하기"}
+                    {selectedBookmarked ? ui.bookmarkSaved : ui.bookmarkSaveLong}
                   </button>
                 </div>
 
@@ -469,8 +474,8 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                 <div className="space-y-1.5 rounded-card border border-sea/25 bg-midnight/75 p-3.5 text-sm">
                   <p className="font-semibold text-sea">
                     {selectedMeta.archiveOnly
-                      ? "[해설 전용 아카이브]"
-                      : `[창작 무대] ${selectedMeta.creativeObject}`}
+                      ? s.archiveTag
+                      : `${s.creativeStageTag} ${selectedMeta.creativeObject}`}
                   </p>
                   <p className="text-star/85">{selectedMeta.creativePrompt}</p>
                   <p className="pt-1 text-xs text-star-warm/90">{selectedMeta.variantNote}</p>
@@ -479,8 +484,8 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
 
                 {selectedStoryboard && (
                   <div className="rounded-card border border-star/15 bg-midnight/45 p-3.5 text-xs leading-relaxed text-star/80">
-                    <p className="font-semibold text-star-warm">장면 지시서</p>
-                    <p className="mt-1">구도 · {selectedStoryboard.reference}</p>
+                    <p className="font-semibold text-star-warm">{s.storyboardTitle}</p>
+                    <p className="mt-1">{s.storyboardComposition} · {selectedStoryboard.reference}</p>
                     <p className="mt-1">
                       {selectedStoryboard.action} → {selectedStoryboard.change}
                     </p>
@@ -491,7 +496,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                   <div className="space-y-2 border-t border-sea/20 pt-3 text-sm text-star/90">
                     <div className="flex items-center gap-2">
                       <span className="rounded-pill bg-night px-2 py-0.5 text-[11px] font-semibold text-cotton">
-                        [채록] {selectedStory.kind}
+                        {s.recordedTag} {kindLabel(t.mythPage, selectedStory.kind)}
                       </span>
                       <h3 className="font-bold text-star">{selectedStory.title}</h3>
                     </div>
@@ -515,11 +520,11 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                               rel="noreferrer"
                               className="block text-sea underline decoration-sea/40 underline-offset-2 hover:text-star"
                             >
-                              출처: {title}
+                              {ui.sourcePrefix}: {title}
                             </a>
                           ) : (
                             <p key={title} className="text-star/65">
-                              출처: {title}
+                              {ui.sourcePrefix}: {title}
                             </p>
                           ),
                       )}
@@ -527,7 +532,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                   </div>
                 ) : (
                   <div className="space-y-1.5 border-t border-sea/20 pt-3 text-xs text-star/80">
-                    <p className="font-semibold text-star-warm">[채록 결말 미리보기]</p>
+                    <p className="font-semibold text-star-warm">{s.endingPreviewTag}</p>
                     {selectedMeta.endingLines.map((line) => (
                       <p key={line}>{line}</p>
                     ))}
@@ -540,11 +545,11 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                           rel="noreferrer"
                           className="block pt-0.5 text-sea underline"
                         >
-                          출처: {src.title}
+                          {ui.sourcePrefix}: {src.title}
                         </a>
                       ) : (
                         <p key={src.title} className="text-star/65">
-                          출처: {src.title}
+                          {ui.sourcePrefix}: {src.title}
                         </p>
                       ),
                     )}
@@ -560,12 +565,12 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                     {selectedMeta.archiveOnly ? (
                       <>
                         <BookOpen size={15} aria-hidden="true" />
-                        해설 무대 열기
+                        {s.openArchiveBtn}
                       </>
                     ) : (
                       <>
                         <Play size={15} fill="currentColor" aria-hidden="true" />
-                        무대 플레이
+                        {s.playStageBtn}
                       </>
                     )}
                   </button>
@@ -576,7 +581,7 @@ export function MythSmash({ storyboards }: { storyboards: Record<string, SmashSt
                       onClick={() => setExpandedStory((prev) => !prev)}
                       className="min-h-11 rounded-pill border border-star/25 bg-midnight/60 px-4 text-sm font-semibold text-star transition hover:border-sea"
                     >
-                      {expandedStory ? "원문 접기" : "채록 원문 보기"}
+                      {expandedStory ? s.collapseStoryBtn : s.expandStoryBtn}
                     </button>
                   )}
                 </div>

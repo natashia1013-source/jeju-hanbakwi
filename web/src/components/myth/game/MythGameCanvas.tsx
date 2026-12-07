@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Award, Crown, RotateCcw, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { useLang } from "@/hooks/useLang";
 import { createMythAudioEngine } from "@/lib/myth-game/audio";
 import { getNextBadge, TOTAL_MYTH_COUNT, type MythBadge } from "@/lib/myth-game/badges";
 import { getMythKeywordSpec } from "@/lib/myth-game/myth-props";
@@ -38,6 +39,9 @@ export function MythGameCanvas({
   onNextStage,
   onExit,
 }: Props) {
+  const { t } = useLang();
+  const s = t.ui.smash;
+  const ui = t.ui.common;
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<MythStageController | null>(null);
@@ -227,7 +231,7 @@ export function MythGameCanvas({
               className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-star/20 bg-midnight/75 px-3.5 text-xs font-semibold text-star backdrop-blur-md transition hover:border-sea hover:bg-midnight/90 sm:text-sm"
             >
               <ArrowLeft size={16} aria-hidden="true" />
-              지도
+              {s.canvasJejuMap}
             </button>
             <div className="rounded-pill border border-sea/30 bg-midnight/75 px-3.5 py-2 backdrop-blur-md">
               <div className="flex items-center gap-2">
@@ -241,7 +245,7 @@ export function MythGameCanvas({
                         : "bg-sea/20 text-sea"
                   }`}
                 >
-                  {meta.archiveOnly ? "해설 전용" : isCinematic ? "채록 장면" : "창작 무대"}
+                  {meta.archiveOnly ? s.mapArchive : isCinematic ? s.canvasRecordedScene : s.creativeStageTag}
                 </span>
               </div>
             </div>
@@ -272,7 +276,7 @@ export function MythGameCanvas({
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-1.5 bg-linear-to-t from-midnight/95 via-midnight/60 to-transparent px-4 pb-4 pt-12 text-center">
             <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-sea">
               <span className="rounded-pill border border-sea/35 bg-midnight/75 px-2.5 py-0.5 font-semibold">
-                {meta.archiveOnly ? "[해설 전용]" : `[창작] ${meta.creativeObject}`}
+                {meta.archiveOnly ? s.archiveTag : `${s.creativeTag} ${meta.creativeObject}`}
               </span>
               {keywordSpec.keywords.map((kw) => (
                 <span
@@ -284,7 +288,7 @@ export function MythGameCanvas({
               ))}
               {meta.sensitiveProtected && (
                 <span className="rounded-pill border border-star-warm/40 bg-midnight/75 px-2.5 py-0.5 font-semibold text-star-warm">
-                  상징·보호 연출
+                  {s.canvasProtectedStaging}
                 </span>
               )}
               <span className="hidden text-star/70 sm:inline">{meta.keyboardHint}</span>
@@ -315,7 +319,7 @@ export function MythGameCanvas({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-pill bg-star-warm/20 px-2.5 py-0.5 text-xs font-bold text-star-warm">
                   <Sparkles size={13} aria-hidden="true" />
-                  {meta.archiveOnly ? "[해설 기록]" : "[채록 장면]"}
+                  {meta.archiveOnly ? s.canvasArchiveRecord : s.canvasRecordedScene}
                 </span>
                 <h2 className="font-display text-lg font-bold text-star sm:text-xl">
                   {meta.endingTitle}
@@ -373,10 +377,10 @@ export function MythGameCanvas({
                         rel="noreferrer"
                         className="underline decoration-sea/50 underline-offset-2 hover:text-star"
                       >
-                        출처: {src.title}
+                        {ui.sourcePrefix}: {src.title}
                       </a>
                     ) : (
-                      <span key={src.title}>출처: {src.title}</span>
+                      <span key={src.title}>{ui.sourcePrefix}: {src.title}</span>
                     ),
                   )}
                 </div>
@@ -389,7 +393,7 @@ export function MythGameCanvas({
                     onClick={onNextStage}
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-pill bg-sea px-4 text-sm font-bold text-midnight transition hover:brightness-110"
                   >
-                    다음 무대 · {nextStageName}
+                    {s.canvasNextStage(nextStageName)}
                     <ArrowRight size={15} aria-hidden="true" />
                   </button>
                 )}
@@ -399,14 +403,14 @@ export function MythGameCanvas({
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-star/25 bg-night/70 px-4 text-sm font-semibold text-star transition hover:border-sea"
                 >
                   <RotateCcw size={14} aria-hidden="true" />
-                  다시 플레이
+                  {s.replayBtn}
                 </button>
                 <button
                   type="button"
                   onClick={onExit}
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-star/20 px-4 text-sm font-semibold text-star/85 transition hover:border-star/50"
                 >
-                  제주 지도
+                  {s.canvasJejuMap}
                 </button>
               </div>
             </div>
@@ -417,7 +421,7 @@ export function MythGameCanvas({
       {/* 무대 하단 채록/고증 요약 바 (창작과 채록 명확 구분) */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-sea/20 bg-midnight/70 px-4 py-3 text-xs text-star/80">
         <span>
-          <strong className="text-sea">[창작 조작]</strong> {meta.creativeObject} ·{" "}
+          <strong className="text-sea">{s.canvasCreativeControl}</strong> {meta.creativeObject} ·{" "}
           <strong className="text-star-warm">[유산 보호]</strong> {meta.ethicsNote}
         </span>
         {story && (
