@@ -76,6 +76,42 @@ export type ApiMythStory = {
 
 export type ApiMythPackage = Omit<MythPackage, "season"> & { season: string | null };
 export type ApiMythGod = MythGod;
+export type AdminMythStory = ApiMythStory & { sort_order: number; hidden: boolean };
+export type MythStoryEdit = Omit<AdminMythStory, "id" | "hidden">;
+export type MythAdminFilters = {
+  q: string;
+  kind: MythKind | "";
+  area: MythArea | "";
+  visibility: "all" | "visible" | "hidden";
+};
+
+const adminMythPath = "/admin/myth/stories";
+
+export function fetchAdminMythStories(token: string, filters: MythAdminFilters, signal: AbortSignal) {
+  const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  return getJson<{ items: AdminMythStory[]; total: number }>(`${adminMythPath}?${params}`, signal, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+}
+
+function writeAdminMythStory(path: string, method: string, token: string, values: object) {
+  return getJson<AdminMythStory>(path, undefined, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(values),
+  });
+}
+
+export function saveAdminMythStory(token: string, values: MythStoryEdit, id: string, isNew: boolean) {
+  return isNew
+    ? writeAdminMythStory(adminMythPath, "POST", token, { ...values, id })
+    : writeAdminMythStory(`${adminMythPath}/${encodeURIComponent(id)}`, "PUT", token, values);
+}
+
+export function setAdminMythStoryHidden(token: string, id: string, hidden: boolean) {
+  return writeAdminMythStory(`${adminMythPath}/${encodeURIComponent(id)}/visibility`, "PATCH", token, { hidden });
+}
 
 // ---------- 서버 모양 → 화면 모양 ----------
 

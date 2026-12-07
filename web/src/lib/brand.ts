@@ -12,6 +12,7 @@ export const BRAND = {
  * 첫 주소 "/" 는 신화 여행(/myth)으로 넘어가므로(next.config.ts), 홈은 /home 에 있습니다. */
 export const BRAND_HREF = "/home";
 export const MYTH_SMASH_TITLE = "제주섬 설화 부시기";
+export const MYTH_ADMIN = { title: "설화 관리", href: "/admin/myth" } as const;
 
 // 머리말 가운데 메뉴. 화면을 더하면 여기에 한 줄 추가하고, 이름은 i18n.ts 의 nav 에 언어별로 적습니다.
 export const NAV_ITEMS = [

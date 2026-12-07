@@ -27,6 +27,7 @@ services:
       - ../supabase/migrations/004_myth_research.sql:/docker-entrypoint-initdb.d/05_myth_research.sql:ro
       - ../supabase/seed_myth_research.sql:/docker-entrypoint-initdb.d/06_seed_myth_research.sql:ro
       - ../supabase/seed_myth_images.sql:/docker-entrypoint-initdb.d/07_seed_myth_images.sql:ro
+      - ../supabase/migrations/006_myth_story_visibility.sql:/docker-entrypoint-initdb.d/08_myth_story_visibility.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s

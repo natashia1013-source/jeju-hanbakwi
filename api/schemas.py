@@ -1,6 +1,14 @@
 """주고받는 자료의 모양. docs/api.md 와 같아야 합니다."""
 
-from pydantic import BaseModel, Field
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+
+MythKind = Literal["본풀이", "전설", "민속신앙"]
+MythArea = Literal["제주시", "동부", "서부", "서귀포", "한라산"]
+MythVisibility = Literal["all", "visible", "hidden"]
+RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
 class Spot(BaseModel):
@@ -40,8 +48,7 @@ class MythSource(BaseModel):
     url: str | None = None                 # 책처럼 주소가 없으면 null
 
 
-class MythStory(BaseModel):
-    id: str                                # 글자 id (예: "seolmundae"). 웹 주소·사진 이름과 같습니다
+class MythStoryContent(BaseModel):
     title: str
     kind: str                              # 본풀이 · 전설 · 민속신앙
     hero: str                              # 이야기의 주인공(신·사람)
@@ -61,9 +68,71 @@ class MythStory(BaseModel):
     caution: str | None = None             # 카드에 짧게 붙이는 유의점(방문 예절 · 출처 논란 등)
 
 
+class MythStory(MythStoryContent):
+    id: str                                # 글자 id (예: "seolmundae"). 웹 주소·사진 이름과 같습니다
+
+
 class MythStoryList(BaseModel):
     items: list[MythStory]
     total: int
+
+
+class MythStoryEdit(MythStoryContent):
+    model_config = ConfigDict(extra="forbid")
+
+    title: RequiredText
+    kind: MythKind
+    hero: RequiredText
+    region: Literal["제주시", "서귀포시"] | None = None
+    area: MythArea | None = None
+    summary: str = Field(max_length=2000)
+    story: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30000)]
+    sort_order: int = Field(default=0, ge=-2147483648, le=2147483647)
+
+    @field_validator("image_url", "image_source_url")
+    @classmethod
+    def validate_image_url(cls, value: str | None, info):
+        if value is not None:
+            if info.field_name == "image_url" and value.startswith("/myth/") and "\\" not in value:
+                return value
+            cls.check_web_url(value)
+        return value
+
+    @field_validator("sources")
+    @classmethod
+    def validate_sources(cls, sources: list[MythSource]) -> list[MythSource]:
+        for source in sources:
+            if not source.title.strip():
+                raise ValueError("출처 이름을 입력해 주세요.")
+            if source.url is not None:
+                cls.check_web_url(source.url)
+        return sources
+
+    @staticmethod
+    def check_web_url(value: str) -> None:
+        url = urlsplit(value)
+        if url.scheme not in ("http", "https") or not url.hostname:
+            raise ValueError("http 또는 https 주소를 입력해 주세요.")
+
+
+class MythStoryCreate(MythStoryEdit):
+    id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=80)
+
+
+class AdminMythStory(MythStory):
+    sort_order: int
+    hidden: bool
+
+
+class AdminMythStoryList(BaseModel):
+    items: list[AdminMythStory]
+    total: int
+
+
+class MythStoryVisibility(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    hidden: bool = Field(strict=True)
 
 
 class MythStop(BaseModel):

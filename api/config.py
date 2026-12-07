@@ -26,6 +26,7 @@ class Settings:
     gemini_api_key = _env("GEMINI_API_KEY")
     gemini_chat_model = _env("GEMINI_CHAT_MODEL", "gemini-3.1-flash-lite")
     chat_key_pattern = re.compile(r"[A-Za-z0-9_.-]{20,200}")
+    myth_admin_user_ids = {user_id.strip().lower() for user_id in _env("MYTH_ADMIN_USER_IDS").split(",") if user_id.strip()}
 
     # 이 서버를 불러도 되는 화면 주소들(쉼표로 구분). 배포한 웹·앱 주소를 여기에 추가합니다.
     allowed_origins = [o.strip() for o in _env("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]

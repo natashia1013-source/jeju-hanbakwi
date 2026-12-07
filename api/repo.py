@@ -14,9 +14,15 @@
 
 from functools import lru_cache
 
+from postgrest.exceptions import APIError
 from supabase import Client, create_client
 
 from config import settings
+from schemas import MythVisibility
+
+
+class MythStoryAlreadyExists(Exception):
+    pass
 
 
 @lru_cache
@@ -59,17 +65,33 @@ class SupabaseRepo:
 
     # ---------- 내 주제: 제주 신화 여행 ----------
     # sort_order 는 화면에 보여 줄 순서라 응답에서는 빼고, 정렬에만 씁니다.
-    def list_myth_stories(self, kind: str | None = None, area: str | None = None):
+    def list_myth_stories(
+        self, kind: str | None = None, area: str | None = None, *, visibility: MythVisibility = "visible"
+    ):
         """신화 이야기를 화면 순서대로. kind·area 가 있으면 그 종류·권역만."""
         query = self.db.table("myth_stories").select("*")
         if kind:
             query = query.eq("kind", kind)
         if area:
             query = query.eq("area", area)
-        return query.order("sort_order").execute().data
+        if visibility != "all":
+            query = query.eq("hidden", visibility == "hidden")
+        return query.order("sort_order").order("id").execute().data
 
     def get_myth_story(self, story_id: str):
-        result = self.db.table("myth_stories").select("*").eq("id", story_id).limit(1).execute()
+        result = self.db.table("myth_stories").select("*").eq("id", story_id).eq("hidden", False).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def create_myth_story(self, values: dict):
+        try:
+            return self.db.table("myth_stories").insert(values).execute().data[0]
+        except APIError as error:
+            if error.code == "23505":
+                raise MythStoryAlreadyExists from error
+            raise
+
+    def update_myth_story(self, story_id: str, values: dict):
+        result = self.db.table("myth_stories").update(values).eq("id", story_id).execute()
         return result.data[0] if result.data else None
 
     def list_myth_packages(self):
