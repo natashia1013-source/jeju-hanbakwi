@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { connectPlaces, searchPlaces, smashScore, stageForPlace } from "./myth-smash";
 import type { MythStory } from "./myth-stories";
-import { SMASH_SCENES } from "./myth-smash-scenes";
+import { readFileSync } from "node:fs";
+import { parseSmashStoryboards, SMASH_SCENES } from "./myth-smash-scenes";
+import { SMASH_MISSIONS } from "./myth-smash-missions";
 
 function story(id: string, place: string, title: string, hero: string): MythStory {
   return {
@@ -12,10 +14,32 @@ function story(id: string, place: string, title: string, hero: string): MythStor
 }
 
 describe("설화 부시기", () => {
+  it("장면 지시서의 63곳을 조작 데이터와 같은 장소 ID로 연결한다", () => {
+    const markdown = readFileSync(new URL("../../public/myth-smash-storyboards.md", import.meta.url), "utf8");
+    const storyboards = parseSmashStoryboards(markdown);
+    expect(Object.keys(storyboards).sort()).toEqual(Object.keys(SMASH_MISSIONS).sort());
+    expect(storyboards["biyangdo-hallim"].change).toContain("파도와 거품은 계속 흘러간다");
+  });
   it("조사한 63곳의 목표와 결말을 빠짐없이 담는다", () => {
     expect(Object.keys(SMASH_SCENES)).toHaveLength(63);
     expect(Object.values(SMASH_SCENES).every((scene) => scene.every((line) => line.trim()))).toBe(true);
     expect(stageForPlace(connectPlaces([])[0])?.target).toBe("세 겹 메아리막");
+  });
+
+  it("조사 자료의 모든 장소에 구별되는 완료 절차가 있다", () => {
+    expect(Object.keys(SMASH_MISSIONS).sort()).toEqual(Object.keys(SMASH_SCENES).sort());
+    expect(new Set(Object.values(SMASH_MISSIONS).map((mission) =>
+      JSON.stringify(mission, (key, value) => key === "title" ? undefined : value))).size).toBe(63);
+    for (const mission of Object.values(SMASH_MISSIONS)) {
+      expect(mission.length).toBeGreaterThan(0);
+      for (const step of mission) {
+        if (step.kind === "dial") expect(step.target).toBeLessThanOrEqual(step.max);
+        if (step.kind === "order" || step.kind === "select") {
+          expect(step.answer.every((option) => step.options.includes(option))).toBe(true);
+          expect(new Set(step.answer).size).toBe(step.answer.length);
+        }
+      }
+    }
   });
   const stories = [
     story("samseonghyeol", "삼성혈", "세 신인", "고·양·부 삼신인"),

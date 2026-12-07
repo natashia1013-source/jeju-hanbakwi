@@ -1,3 +1,15 @@
+export type SmashStoryboard = { reference: string; action: string; change: string };
+
+export function parseSmashStoryboards(markdown: string): Record<string, SmashStoryboard> {
+  const rows = markdown.split(/\r?\n/).flatMap((line) => {
+    const match = /^\| \d+ \| `([^`]+)` \| [^|]+ \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$/.exec(line);
+    if (!match) return [];
+    const [, id, reference, action, change] = match;
+    return [[id, { reference: reference.trim(), action: action.trim(), change: change.trim() }]] as const;
+  });
+  return Object.fromEntries(rows);
+}
+
 // 63곳 조사 문서의 가상 무대 제안. 연출 문구이며 앱의 채록 요약은 그대로 둡니다.
 export const SMASH_SCENES: Record<string, readonly [target: string, action: string, change: string, ending: string]> = {
     "yongduam":  [

@@ -1,6 +1,7 @@
 import type { MythStory } from "./myth-stories";
 import { MOTIFS, type Motif } from "./myth-smash-motifs";
-import { SMASH_SCENES } from "./myth-smash-scenes";
+import { SMASH_SCENES, type SmashStoryboard } from "./myth-smash-scenes";
+import { SMASH_MISSIONS, type MissionStep } from "./myth-smash-missions";
 
 export const STAGES = {
   yongduam: { name: "용 비늘 해안", tools: ["잔물결", "큰 파도"], tip: "파도를 보내세요. 큰 파도는 가까운 결정과 기둥까지 휩쓸어요.", weights: [1, 2, 1, 3, 2, 1] },
@@ -14,6 +15,8 @@ export type SmashStage = {
   terrain: Motif[1]; target: string; form?: Motif[2]; color?: string;
   scene?: (typeof SMASH_SCENES)[string];
   landmark?: StageId;
+  mission?: readonly MissionStep[];
+  storyboard?: SmashStoryboard;
 };
 export type SmashPlace = {
   id: string; name: string; storyIds: string[]; aliases?: string[];
@@ -41,10 +44,11 @@ const SPLIT_PLACES: Record<string, string[]> = {
 
 export function stageForPlace(place: SmashPlace): SmashStage | null {
   const scene = SMASH_SCENES[place.id];
+  const mission = SMASH_MISSIONS[place.id];
   if (place.stage) {
     const terrain = { yongduam: "coast", "obaek-janggun": "cliff", biyangdo: "wind" } as const;
     const target = { yongduam: "용 비늘 결정과 현무암 기둥", "obaek-janggun": "오백장군을 닮은 돌기둥", biyangdo: "떠내려온 섬의 공중 암반" };
-    return { ...STAGES[place.stage], terrain: terrain[place.stage], target: scene?.[0] ?? target[place.stage], scene, landmark: place.stage };
+    return { ...STAGES[place.stage], terrain: terrain[place.stage], target: scene?.[0] ?? target[place.stage], scene, mission, landmark: place.stage };
   }
   const motif = MOTIFS[place.name] ?? MOTIFS[place.id] ?? place.storyIds.map((id) => MOTIFS[id]).find(Boolean);
   if (!motif) return null;
@@ -55,7 +59,7 @@ export function stageForPlace(place: SmashPlace): SmashStage | null {
     cliff: "목표물을 밀면 이웃한 목표물과 부딪쳐 차례로 무너져요.",
     wind: "공중에 떠 있는 목표물을 바람으로 밀어 맞은편 목표물에 부딪치게 하세요.",
   };
-  return { ...presets[terrain], name: place.name, tip: tips[terrain], target: scene?.[0] ?? target, terrain, form, color, scene };
+  return { ...presets[terrain], name: place.name, tip: tips[terrain], target: scene?.[0] ?? target, terrain, form, color, scene, mission };
 }
 
 function normalize(value: string) {
