@@ -434,13 +434,40 @@ export function MyPageContent() {
                                   {m.day(d.day)}{" "}
                                   <span className="font-medium text-muted">· {d.title}</span>
                                 </p>
-                                <ul className="space-y-1 border-l-2 border-line pl-2.5">
+                                <ul className="space-y-2">
                                   {d.stops.map((stop) => (
-                                    <li key={stop.id} className="text-ink/85">
-                                      <span className="font-semibold">{stop.place}</span>
-                                      {stop.story && (
-                                        <span className="block text-[11px] text-muted">{stop.story}</span>
-                                      )}
+                                    <li
+                                      key={stop.id}
+                                      className="flex items-start gap-2.5 rounded-2xl border border-line bg-island-sky/15 p-2.5"
+                                    >
+                                      <MythImage
+                                        src={stop.imageSrc ?? course.heroImage}
+                                        alt={stop.place}
+                                        label={stop.place}
+                                        className="size-10 shrink-0 rounded-xl"
+                                      />
+                                      <div className="min-w-0 flex-1 space-y-1">
+                                        <div className="flex flex-wrap items-center gap-1">
+                                          <span className="rounded-pill bg-secondary px-2 py-0.5 text-[10px] font-bold text-white">
+                                            {translateValue(ui.chapters, stop.chapter)}
+                                          </span>
+                                          <span className="rounded-pill border border-line bg-surface px-2 py-0.5 text-[10px] font-bold text-ocean-ink">
+                                            {translateValue(ui.timeSlots, stop.time)}
+                                          </span>
+                                          <span className="font-bold text-ink">{stop.place}</span>
+                                          <span className="rounded-pill bg-surface px-1.5 py-0.5 text-[10px] text-muted">
+                                            {regionLabel(lang, stop.region)}
+                                          </span>
+                                        </div>
+                                        {stop.story && (
+                                          <p className="text-[11px] leading-relaxed text-ink/85">{stop.story}</p>
+                                        )}
+                                        {stop.viewpoint && (
+                                          <p className="text-[10px] text-ocean-ink">
+                                            ✦ {t.ui.mythBuilder.viewpointPrefix} · {stop.viewpoint}
+                                          </p>
+                                        )}
+                                      </div>
                                     </li>
                                   ))}
                                 </ul>
