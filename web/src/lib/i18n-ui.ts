@@ -166,6 +166,22 @@ export type UiCopy = {
     loginGuideLink: string;
     aiCourseBadge: string;
     courseDetailsOpen: string;
+    editCourseBtn: string;
+    saveChangesBtn: string;
+    cancelEditBtn: string;
+    addStopPlaceholder: string;
+    addStopBtn: string;
+    listenTourBtn: string;
+    tourModalTitle: string;
+    tourPrevBtn: string;
+    tourNextBtn: string;
+    tourSpeakStart: string;
+    tourSpeakStop: string;
+    tourCloseBtn: string;
+    tourStepCount: (current: number, total: number) => string;
+    tourGuideNoteLabel: string;
+    tourStoryLabel: string;
+    tourEmptyStops: string;
   };
   guide: {
     name: string;
@@ -378,6 +394,22 @@ const ko: UiCopy = {
     loginGuideLink: "AI 가이드로 이동 →",
     aiCourseBadge: "AI 추천",
     courseDetailsOpen: "일정 펼쳐 보기",
+    editCourseBtn: "코스 수정",
+    saveChangesBtn: "수정 저장",
+    cancelEditBtn: "취소",
+    addStopPlaceholder: "추가할 설화 장소 선택…",
+    addStopBtn: "장소 추가",
+    listenTourBtn: "이 코스대로 설명듣기",
+    tourModalTitle: "신화 코스 설화 가이드",
+    tourPrevBtn: "이전 설화",
+    tourNextBtn: "다음 설화",
+    tourSpeakStart: "음성으로 듣기",
+    tourSpeakStop: "음성 멈추기",
+    tourCloseBtn: "닫기",
+    tourStepCount: (cur, total) => `${cur} / ${total} 코스`,
+    tourGuideNoteLabel: "설화 핵심 요약",
+    tourStoryLabel: "이 장소에 전해지는 설화 이야기",
+    tourEmptyStops: "이 코스에 담긴 장소가 없어요. 코스 수정에서 장소를 추가해 보세요.",
   },
   guide: {
     name: CHAT.name,
@@ -596,6 +628,22 @@ const en: UiCopy = {
     loginGuideLink: "Open AI Guide →",
     aiCourseBadge: "AI Pick",
     courseDetailsOpen: "View itinerary",
+    editCourseBtn: "Edit course",
+    saveChangesBtn: "Save changes",
+    cancelEditBtn: "Cancel",
+    addStopPlaceholder: "Choose a folktale stop to add…",
+    addStopBtn: "Add stop",
+    listenTourBtn: "Listen to guided tour",
+    tourModalTitle: "Myth Course Guided Tour",
+    tourPrevBtn: "Previous",
+    tourNextBtn: "Next stop",
+    tourSpeakStart: "Read aloud",
+    tourSpeakStop: "Stop audio",
+    tourCloseBtn: "Close",
+    tourStepCount: (cur, total) => `Stop ${cur} / ${total}`,
+    tourGuideNoteLabel: "Story Summary",
+    tourStoryLabel: "Folktale of This Place",
+    tourEmptyStops: "No stops in this course yet. Use Edit course to add places.",
   },
   guide: {
     name: "Jeju Myth AI Guide",
@@ -816,6 +864,22 @@ const ja: UiCopy = {
     loginGuideLink: "AIガイドへ →",
     aiCourseBadge: "AI提案",
     courseDetailsOpen: "日程を開く",
+    editCourseBtn: "コース編集",
+    saveChangesBtn: "変更を保存",
+    cancelEditBtn: "キャンセル",
+    addStopPlaceholder: "追加する説話スポットを選択…",
+    addStopBtn: "場所を追加",
+    listenTourBtn: "このコースの解説を聞く",
+    tourModalTitle: "神話コース説話ガイド",
+    tourPrevBtn: "前の説話",
+    tourNextBtn: "次の説話",
+    tourSpeakStart: "音声で聞く",
+    tourSpeakStop: "音声停止",
+    tourCloseBtn: "閉じる",
+    tourStepCount: (cur, total) => `${cur} / ${total} か所目`,
+    tourGuideNoteLabel: "説話のあらすじ",
+    tourStoryLabel: "この場所に伝わる説話",
+    tourEmptyStops: "このコースにはまだ場所がありません。コース編集から追加してみてください。",
   },
   guide: {
     name: "済州神話AIガイド",
@@ -1032,6 +1096,22 @@ const zh: UiCopy = {
     loginGuideLink: "前往 AI 向导 →",
     aiCourseBadge: "AI推荐",
     courseDetailsOpen: "展开行程",
+    editCourseBtn: "编辑路线",
+    saveChangesBtn: "保存修改",
+    cancelEditBtn: "取消",
+    addStopPlaceholder: "选择要添加的传说地标…",
+    addStopBtn: "添加地点",
+    listenTourBtn: "按路线听导览讲解",
+    tourModalTitle: "神话路线传说导览",
+    tourPrevBtn: "上一站",
+    tourNextBtn: "下一站",
+    tourSpeakStart: "语音朗读",
+    tourSpeakStop: "停止语音",
+    tourCloseBtn: "关闭",
+    tourStepCount: (cur, total) => `第 ${cur} / ${total} 站`,
+    tourGuideNoteLabel: "传说概要",
+    tourStoryLabel: "流传于此地的传说故事",
+    tourEmptyStops: "该路线暂无地点，请点击编辑路线添加。",
   },
   guide: {
     name: "济州神话AI向导",
@@ -1248,6 +1328,22 @@ const es: UiCopy = {
     loginGuideLink: "Ir a Guía IA →",
     aiCourseBadge: "Ruta IA",
     courseDetailsOpen: "Ver itinerario",
+    editCourseBtn: "Editar ruta",
+    saveChangesBtn: "Guardar cambios",
+    cancelEditBtn: "Cancelar",
+    addStopPlaceholder: "Elige un lugar legendario…",
+    addStopBtn: "Añadir lugar",
+    listenTourBtn: "Escuchar guía de la ruta",
+    tourModalTitle: "Guía de leyendas de la ruta",
+    tourPrevBtn: "Anterior",
+    tourNextBtn: "Siguiente",
+    tourSpeakStart: "Escuchar voz",
+    tourSpeakStop: "Detener voz",
+    tourCloseBtn: "Cerrar",
+    tourStepCount: (cur, total) => `Parada ${cur} / ${total}`,
+    tourGuideNoteLabel: "Resumen de la leyenda",
+    tourStoryLabel: "Leyenda de este lugar",
+    tourEmptyStops: "Aún no hay paradas en esta ruta. Usa Editar ruta para añadir lugares.",
   },
   guide: {
     name: "Guía IA de Mitos de Jeju",

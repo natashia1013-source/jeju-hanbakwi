@@ -519,9 +519,19 @@ export function useSavedMythPackages() {
     return record;
   }, []);
 
+  const updatePlan = useCallback((updated: CustomMythPackage) => {
+    const current = readSaved();
+    const exists = current.some((item) => item.id === updated.id);
+    const next = exists
+      ? current.map((item) => (item.id === updated.id ? updated : item))
+      : [updated, ...current].slice(0, 10);
+    writeSaved(next);
+    return updated;
+  }, []);
+
   const removePlan = useCallback((id: string) => {
     writeSaved(readSaved().filter((item) => item.id !== id));
   }, []);
 
-  return { saved, savePlan, removePlan };
+  return { saved, savePlan, updatePlan, removePlan };
 }

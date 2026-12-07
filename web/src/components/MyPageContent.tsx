@@ -3,20 +3,28 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
+  ArrowUp,
   Award,
   Bookmark,
   BookmarkX,
+  BookOpen,
+  Check,
   Compass,
   Crown,
   LogIn,
   LogOut,
   MapPin,
+  Pencil,
+  Plus,
   Sparkles,
   Tag,
   Trash2,
   UserCheck,
   Wand2,
+  X,
 } from "lucide-react";
+import { MyCourseGuideModal } from "@/components/MyCourseGuideModal";
 import { MythImage } from "@/components/MythImage";
 import { Loading } from "@/components/States";
 import { btnPrimary } from "@/components/ui";
@@ -34,7 +42,17 @@ import { getCurrentRank, getEarnedBadges, TOTAL_MYTH_COUNT } from "@/lib/myth-ga
 import { useHallOfFame } from "@/lib/myth-game/hall-of-fame";
 import { ALL_STAGE_LIST } from "@/lib/myth-game/registry";
 import { useClearedStages } from "@/lib/myth-game/storage";
-import { useSavedMythPackages } from "@/lib/myth-package-builder";
+import {
+  COMPANION_TYPES,
+  STORY_CHAPTERS,
+  TIME_SLOTS,
+  getStoryImageForPlace,
+  resizePackageDays,
+  useSavedMythPackages,
+  type CustomMythPackage,
+  type StoryChapter,
+  type TimeSlot,
+} from "@/lib/myth-package-builder";
 
 type GroupMode = "region" | "theme";
 
@@ -53,8 +71,78 @@ export function MyPageContent() {
   const { bookmarks, removeBookmark } = useMythBookmarks();
   const { clearedList } = useClearedStages();
   const { myEntry } = useHallOfFame();
-  const { saved: savedCourses, removePlan } = useSavedMythPackages();
+  const { saved: savedCourses, updatePlan, removePlan } = useSavedMythPackages();
   const [groupMode, setGroupMode] = useState<GroupMode>("region");
+  const [editingCourse, setEditingCourse] = useState<CustomMythPackage | null>(null);
+  const [editDay, setEditDay] = useState(1);
+  const [newPlaceId, setNewPlaceId] = useState("");
+  const [tourCourse, setTourCourse] = useState<CustomMythPackage | null>(null);
+
+  const playableStages = useMemo(
+    () => ALL_STAGE_LIST.filter((s) => !s.archiveOnly),
+    [],
+  );
+
+  function startEditing(course: CustomMythPackage) {
+    setEditingCourse({
+      ...course,
+      days: course.days.map((d) => ({ ...d, stops: d.stops.map((s) => ({ ...s })) })),
+    });
+    setEditDay(course.days[0]?.day ?? 1);
+    setNewPlaceId("");
+  }
+
+  function moveEditStop(dayNum: number, idx: number, dir: -1 | 1) {
+    setEditingCourse((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        days: prev.days.map((d) => {
+          if (d.day !== dayNum) return d;
+          const target = idx + dir;
+          if (target < 0 || target >= d.stops.length) return d;
+          const stops = [...d.stops];
+          const [picked] = stops.splice(idx, 1);
+          stops.splice(target, 0, picked);
+          return { ...d, stops };
+        }),
+      };
+    });
+  }
+
+  function addEditStop(dayNum: number, placeId: string) {
+    const meta = ALL_STAGE_LIST.find((s) => s.placeId === placeId);
+    if (!meta) return;
+    setEditingCourse((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        days: prev.days.map((d) => {
+          if (d.day !== dayNum) return d;
+          const nextSlot = TIME_SLOTS[Math.min(d.stops.length, TIME_SLOTS.length - 1)];
+          const nextChapter = STORY_CHAPTERS[Math.min(d.stops.length, STORY_CHAPTERS.length - 1)];
+          return {
+            ...d,
+            stops: [
+              ...d.stops,
+              {
+                id: `${meta.placeId}-${Date.now()}`,
+                placeId: meta.placeId,
+                place: meta.placeName,
+                region: meta.region,
+                time: nextSlot,
+                chapter: nextChapter,
+                story: meta.storyContext,
+                viewpoint: meta.endingLines[0] ?? "현장에서 설화의 장면을 떠올려 보세요.",
+                imageSrc: getStoryImageForPlace(meta.placeId),
+              },
+            ],
+          };
+        }),
+      };
+    });
+    setNewPlaceId("");
+  }
 
   const clearedCount = useMemo(() => {
     const valid = new Set(ALL_STAGE_LIST.map((s) => s.placeId));
@@ -386,99 +474,377 @@ export function MyPageContent() {
               </p>
             ) : (
               <ul className="space-y-3">
-                {savedCourses.map((course) => (
-                  <li
-                    key={course.id}
-                    className="space-y-2.5 rounded-card border border-line bg-island-sky/20 p-3.5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {course.theme === "AI 가이드 추천" && (
-                            <span className="inline-flex items-center gap-1 rounded-pill bg-secondary/15 px-2 py-0.5 text-[10px] font-bold text-secondary">
-                              <Wand2 size={10} aria-hidden="true" />
-                              {mp.aiCourseBadge}
-                            </span>
-                          )}
-                          <p className="truncate font-bold text-ink">{course.title}</p>
+                {savedCourses.map((course) => {
+                  const isEditing = editingCourse?.id === course.id;
+                  const draft = isEditing ? editingCourse : null;
+                  const activeEditDay = draft?.days.find((d) => d.day === editDay) ?? draft?.days[0];
+                  return (
+                    <li
+                      key={course.id}
+                      className="space-y-3 rounded-card border border-line bg-island-sky/20 p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {course.theme === "AI 가이드 추천" && (
+                              <span className="inline-flex items-center gap-1 rounded-pill bg-secondary/15 px-2 py-0.5 text-[10px] font-bold text-secondary">
+                                <Wand2 size={10} aria-hidden="true" />
+                                {mp.aiCourseBadge}
+                              </span>
+                            )}
+                            <p className="truncate font-bold text-ink">{course.title}</p>
+                          </div>
+                          <p className="text-xs text-muted">
+                            {m.period(course.nights)} · {translateValue(ui.companions, course.companion)} ·{" "}
+                            {ui.spots(course.days.reduce((s, d) => s + d.stops.length, 0))}
+                            {course.savedAt ? ` · ${course.savedAt}` : ""}
+                          </p>
                         </div>
-                        <p className="text-xs text-muted">
-                          {m.period(course.nights)} · {translateValue(ui.companions, course.companion)} ·{" "}
-                          {ui.spots(course.days.reduce((s, d) => s + d.stops.length, 0))}
-                          {course.savedAt ? ` · ${course.savedAt}` : ""}
-                        </p>
+                        <button
+                          type="button"
+                          aria-label={`${course.title} ${ui.bookmarkRemove}`}
+                          onClick={() => {
+                            if (isEditing) setEditingCourse(null);
+                            removePlan(course.id);
+                          }}
+                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-ink"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        aria-label={`${course.title} ${ui.bookmarkRemove}`}
-                        onClick={() => removePlan(course.id)}
-                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-ink"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
 
-                    {course.days.some((d) => d.stops.length > 0) && (
-                      <details className="rounded-2xl bg-surface/85 px-3 py-2 text-xs">
-                        <summary className="cursor-pointer font-semibold text-secondary">
-                          {mp.courseDetailsOpen}
-                        </summary>
-                        <div className="mt-2.5 space-y-2.5 border-t border-line pt-2.5">
-                          {course.storyArc && (
-                            <p className="leading-relaxed text-muted">{course.storyArc}</p>
-                          )}
+                      {/* 액션 버튼: 이 코스대로 설명듣기 + 코스 수정 */}
+                      {!isEditing && (
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setTourCourse(course)}
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-pill bg-primary px-3.5 text-xs font-bold text-white transition hover:bg-primary-dark"
+                          >
+                            <BookOpen size={13} aria-hidden="true" />
+                            {mp.listenTourBtn}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => startEditing(course)}
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-line bg-surface px-3.5 text-xs font-bold text-ink transition hover:border-secondary hover:text-secondary"
+                          >
+                            <Pencil size={13} aria-hidden="true" />
+                            {mp.editCourseBtn}
+                          </button>
+                        </div>
+                      )}
+
+                      {/* 인라인 코스 수정 패널 */}
+                      {draft && activeEditDay && (
+                        <div className="space-y-3 rounded-2xl border border-secondary/35 bg-surface p-3.5 text-xs">
+                          <div className="space-y-1.5">
+                            <label htmlFor={`edit-title-${course.id}`} className="block font-bold text-ink/80">
+                              {t.ui.mythBuilder.tripTitleLabel}
+                            </label>
+                            <input
+                              id={`edit-title-${course.id}`}
+                              type="text"
+                              value={draft.title}
+                              onChange={(e) =>
+                                setEditingCourse((prev) => (prev ? { ...prev, title: e.target.value } : prev))
+                              }
+                              className="w-full rounded-pill border border-line bg-island-sky/25 px-3.5 py-2 text-xs font-semibold text-ink"
+                            />
+                          </div>
+
+                          <div className="flex flex-wrap gap-3">
+                            <div className="flex flex-wrap items-center gap-1">
+                              {[0, 1, 2].map((nights) => (
+                                <button
+                                  key={nights}
+                                  type="button"
+                                  aria-pressed={draft.nights === nights}
+                                  onClick={() => {
+                                    setEditingCourse((prev) =>
+                                      prev
+                                        ? { ...prev, nights, days: resizePackageDays(prev.days, nights) }
+                                        : prev,
+                                    );
+                                    setEditDay((prevDay) => Math.min(prevDay, nights + 1));
+                                  }}
+                                  className="rounded-pill border border-line bg-surface px-2.5 py-1 text-[11px] font-bold text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+                                >
+                                  {m.period(nights)}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1">
+                              {COMPANION_TYPES.map((who) => (
+                                <button
+                                  key={who}
+                                  type="button"
+                                  aria-pressed={draft.companion === who}
+                                  onClick={() =>
+                                    setEditingCourse((prev) => (prev ? { ...prev, companion: who } : prev))
+                                  }
+                                  className="rounded-pill border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-white"
+                                >
+                                  {translateValue(ui.companions, who)}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* 일차 탭 */}
+                          <div className="flex flex-wrap gap-1.5">
+                            {draft.days.map((d) => (
+                              <button
+                                key={d.day}
+                                type="button"
+                                onClick={() => setEditDay(d.day)}
+                                className={`rounded-pill px-3 py-1 text-[11px] font-bold ${
+                                  activeEditDay.day === d.day
+                                    ? "bg-ink text-white"
+                                    : "bg-island-sky/60 text-ocean-ink"
+                                }`}
+                              >
+                                {t.ui.mythBuilder.dayWithStops(d.day, d.stops.length)}
+                              </button>
+                            ))}
+                          </div>
+
+                          {/* 현재 일차 장소 편집 목록 */}
                           <ol className="space-y-2">
-                            {course.days.map((d) => (
-                              <li key={d.day} className="space-y-1">
-                                <p className="font-bold text-ink">
-                                  {m.day(d.day)}{" "}
-                                  <span className="font-medium text-muted">· {d.title}</span>
-                                </p>
-                                <ul className="space-y-2">
-                                  {d.stops.map((stop) => (
-                                    <li
-                                      key={stop.id}
-                                      className="flex items-start gap-2.5 rounded-2xl border border-line bg-island-sky/15 p-2.5"
-                                    >
-                                      <MythImage
-                                        src={stop.imageSrc ?? course.heroImage}
-                                        alt={stop.place}
-                                        label={stop.place}
-                                        className="size-10 shrink-0 rounded-xl"
-                                      />
-                                      <div className="min-w-0 flex-1 space-y-1">
-                                        <div className="flex flex-wrap items-center gap-1">
-                                          <span className="rounded-pill bg-secondary px-2 py-0.5 text-[10px] font-bold text-white">
-                                            {translateValue(ui.chapters, stop.chapter)}
-                                          </span>
-                                          <span className="rounded-pill border border-line bg-surface px-2 py-0.5 text-[10px] font-bold text-ocean-ink">
-                                            {translateValue(ui.timeSlots, stop.time)}
-                                          </span>
-                                          <span className="font-bold text-ink">{stop.place}</span>
-                                          <span className="rounded-pill bg-surface px-1.5 py-0.5 text-[10px] text-muted">
-                                            {regionLabel(lang, stop.region)}
-                                          </span>
-                                        </div>
-                                        {stop.story && (
-                                          <p className="text-[11px] leading-relaxed text-ink/85">{stop.story}</p>
-                                        )}
-                                        {stop.viewpoint && (
-                                          <p className="text-[10px] text-ocean-ink">
-                                            ✦ {t.ui.mythBuilder.viewpointPrefix} · {stop.viewpoint}
-                                          </p>
-                                        )}
-                                      </div>
-                                    </li>
-                                  ))}
-                                </ul>
+                            {activeEditDay.stops.map((stop, idx) => (
+                              <li
+                                key={stop.id}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-island-sky/15 p-2.5"
+                              >
+                                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                                  <select
+                                    aria-label={`${stop.place} chapter`}
+                                    value={stop.chapter}
+                                    onChange={(e) =>
+                                      setEditingCourse((prev) =>
+                                        prev
+                                          ? {
+                                              ...prev,
+                                              days: prev.days.map((d) =>
+                                                d.day === activeEditDay.day
+                                                  ? {
+                                                      ...d,
+                                                      stops: d.stops.map((s) =>
+                                                        s.id === stop.id
+                                                          ? { ...s, chapter: e.target.value as StoryChapter }
+                                                          : s,
+                                                      ),
+                                                    }
+                                                  : d,
+                                              ),
+                                            }
+                                          : prev,
+                                      )
+                                    }
+                                    className="rounded-pill bg-secondary px-2 py-0.5 text-[10px] font-bold text-white"
+                                  >
+                                    {STORY_CHAPTERS.map((ch) => (
+                                      <option key={ch} value={ch}>
+                                        {translateValue(ui.chapters, ch)}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <select
+                                    aria-label={`${stop.place} time`}
+                                    value={stop.time}
+                                    onChange={(e) =>
+                                      setEditingCourse((prev) =>
+                                        prev
+                                          ? {
+                                              ...prev,
+                                              days: prev.days.map((d) =>
+                                                d.day === activeEditDay.day
+                                                  ? {
+                                                      ...d,
+                                                      stops: d.stops.map((s) =>
+                                                        s.id === stop.id
+                                                          ? { ...s, time: e.target.value as TimeSlot }
+                                                          : s,
+                                                      ),
+                                                    }
+                                                  : d,
+                                              ),
+                                            }
+                                          : prev,
+                                      )
+                                    }
+                                    className="rounded-pill border border-line bg-surface px-2 py-0.5 text-[10px] font-bold text-ocean-ink"
+                                  >
+                                    {TIME_SLOTS.map((slot) => (
+                                      <option key={slot} value={slot}>
+                                        {translateValue(ui.timeSlots, slot)}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <span className="truncate font-bold text-ink">{stop.place}</span>
+                                </div>
+
+                                <div className="flex shrink-0 items-center gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    aria-label="move up"
+                                    onClick={() => moveEditStop(activeEditDay.day, idx, -1)}
+                                    className="inline-flex size-7 items-center justify-center rounded-full border border-line bg-surface text-ink disabled:opacity-35"
+                                  >
+                                    <ArrowUp size={12} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === activeEditDay.stops.length - 1}
+                                    aria-label="move down"
+                                    onClick={() => moveEditStop(activeEditDay.day, idx, 1)}
+                                    className="inline-flex size-7 items-center justify-center rounded-full border border-line bg-surface text-ink disabled:opacity-35"
+                                  >
+                                    <ArrowDown size={12} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label="delete stop"
+                                    onClick={() =>
+                                      setEditingCourse((prev) =>
+                                        prev
+                                          ? {
+                                              ...prev,
+                                              days: prev.days.map((d) =>
+                                                d.day === activeEditDay.day
+                                                  ? { ...d, stops: d.stops.filter((s) => s.id !== stop.id) }
+                                                  : d,
+                                              ),
+                                            }
+                                          : prev,
+                                      )
+                                    }
+                                    className="inline-flex size-7 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-ink"
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                                </div>
                               </li>
                             ))}
                           </ol>
+
+                          {/* 장소 추가 */}
+                          <div className="flex flex-wrap gap-2">
+                            <select
+                              aria-label={mp.addStopPlaceholder}
+                              value={newPlaceId}
+                              onChange={(e) => setNewPlaceId(e.target.value)}
+                              className="min-w-0 flex-1 rounded-pill border border-line bg-island-sky/20 px-3 py-1.5 text-xs text-ink"
+                            >
+                              <option value="">{mp.addStopPlaceholder}</option>
+                              {playableStages.map((st) => (
+                                <option key={st.placeId} value={st.placeId}>
+                                  [{regionLabel(lang, st.region)}] {st.placeName}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              disabled={!newPlaceId}
+                              onClick={() => addEditStop(activeEditDay.day, newPlaceId)}
+                              className="inline-flex min-h-8 items-center gap-1 rounded-pill bg-ink px-3 text-xs font-bold text-white disabled:opacity-40"
+                            >
+                              <Plus size={13} aria-hidden="true" />
+                              {mp.addStopBtn}
+                            </button>
+                          </div>
+
+                          {/* 저장 / 취소 */}
+                          <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setEditingCourse(null)}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-pill border border-line bg-surface px-3.5 text-xs font-bold text-muted hover:text-ink"
+                            >
+                              <X size={13} aria-hidden="true" />
+                              {mp.cancelEditBtn}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updatePlan({
+                                  ...draft,
+                                  title: draft.title.trim() || course.title,
+                                });
+                                setEditingCourse(null);
+                              }}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-pill bg-primary px-4 text-xs font-bold text-white hover:bg-primary-dark"
+                            >
+                              <Check size={13} aria-hidden="true" />
+                              {mp.saveChangesBtn}
+                            </button>
+                          </div>
                         </div>
-                      </details>
-                    )}
-                  </li>
-                ))}
+                      )}
+
+                      {!isEditing && course.days.some((d) => d.stops.length > 0) && (
+                        <details className="rounded-2xl bg-surface/85 px-3 py-2 text-xs">
+                          <summary className="cursor-pointer font-semibold text-secondary">
+                            {mp.courseDetailsOpen}
+                          </summary>
+                          <div className="mt-2.5 space-y-2.5 border-t border-line pt-2.5">
+                            {course.storyArc && (
+                              <p className="leading-relaxed text-muted">{course.storyArc}</p>
+                            )}
+                            <ol className="space-y-2">
+                              {course.days.map((d) => (
+                                <li key={d.day} className="space-y-1">
+                                  <p className="font-bold text-ink">
+                                    {m.day(d.day)}{" "}
+                                    <span className="font-medium text-muted">· {d.title}</span>
+                                  </p>
+                                  <ul className="space-y-2">
+                                    {d.stops.map((stop) => (
+                                      <li
+                                        key={stop.id}
+                                        className="flex items-start gap-2.5 rounded-2xl border border-line bg-island-sky/15 p-2.5"
+                                      >
+                                        <MythImage
+                                          src={stop.imageSrc ?? course.heroImage}
+                                          alt={stop.place}
+                                          label={stop.place}
+                                          className="size-10 shrink-0 rounded-xl"
+                                        />
+                                        <div className="min-w-0 flex-1 space-y-1">
+                                          <div className="flex flex-wrap items-center gap-1">
+                                            <span className="rounded-pill bg-secondary px-2 py-0.5 text-[10px] font-bold text-white">
+                                              {translateValue(ui.chapters, stop.chapter)}
+                                            </span>
+                                            <span className="rounded-pill border border-line bg-surface px-2 py-0.5 text-[10px] font-bold text-ocean-ink">
+                                              {translateValue(ui.timeSlots, stop.time)}
+                                            </span>
+                                            <span className="font-bold text-ink">{stop.place}</span>
+                                            <span className="rounded-pill bg-surface px-1.5 py-0.5 text-[10px] text-muted">
+                                              {regionLabel(lang, stop.region)}
+                                            </span>
+                                          </div>
+                                          {stop.story && (
+                                            <p className="text-[11px] leading-relaxed text-ink/85">{stop.story}</p>
+                                          )}
+                                          {stop.viewpoint && (
+                                            <p className="text-[10px] text-ocean-ink">
+                                              ✦ {t.ui.mythBuilder.viewpointPrefix} · {stop.viewpoint}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </li>
+                              ))}
+                            </ol>
+                          </div>
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -514,6 +880,13 @@ export function MyPageContent() {
           </section>
         </div>
       </div>
+
+      {tourCourse && (
+        <MyCourseGuideModal
+          course={tourCourse}
+          onClose={() => setTourCourse(null)}
+        />
+      )}
     </div>
   );
 }
