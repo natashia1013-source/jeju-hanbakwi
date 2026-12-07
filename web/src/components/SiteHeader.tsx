@@ -1,7 +1,6 @@
 "use client";
 
-// 화면 맨 위에 붙어 있는 머리말. 왼쪽 서비스 이름(→ 홈) · 가운데 메뉴(탐색 · 신화 여행) · 오른쪽 언어 선택.
-// 메뉴가 두 개뿐이라 좁은 화면에서도 접지 않고 늘 펼쳐 보여 줍니다(한 번에 누를 수 있게).
+// 화면 맨 위에 붙어 있는 머리말. 좁은 화면에서도 메뉴와 언어 선택을 바로 누를 수 있게 펼쳐 둡니다.
 // 홈·탐색·신화 여행은 머리말을 화면과 같은 색으로 시작하고, 내리면 배경을 투명하게 바꿉니다.
 // 높이(h-14 = 56px)를 바꾸면 lib/scroll.ts 의 HEADER_HEIGHT 도 함께 바꿉니다.
 import { useEffect, useState } from "react";
@@ -79,12 +78,12 @@ export function SiteHeader() {
     >
       {/* 넓은 화면: 왼쪽·오른쪽 칸을 같은 너비로 두어야 가운데 메뉴가 화면 한가운데에 옵니다.
           좁은 화면: 칸을 나누면 이름이 너무 좁아지므로 차례로 놓고, 긴 이름(다른 언어)은 말줄임으로 자릅니다. */}
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-12">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-12">
         <Link href={BRAND_HREF} className="min-w-0 flex-1 truncate font-display font-bold md:text-lg">
           {t.brandName}
         </Link>
 
-        <nav aria-label="주 메뉴" className="flex shrink-0 gap-4 text-sm md:gap-10 md:text-base">
+        <nav aria-label="주 메뉴" className="flex shrink-0 gap-2 text-xs sm:gap-4 sm:text-sm md:gap-10 md:text-base">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}

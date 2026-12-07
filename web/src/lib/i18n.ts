@@ -21,7 +21,7 @@ export type Messages = {
   brandName: string;
   description: string;
   greeting: string;
-  nav: { explore: string; myth: string };
+  nav: { explore: string; myth: string; smash: string };
   language: string;
   searchPlaceholder: string;
   searchLabel: string;
@@ -58,7 +58,7 @@ const ko: Messages = {
   brandName: BRAND.name,
   description: BRAND.description,
   greeting: BRAND.greeting,
-  nav: { explore: "탐색", myth: "신화 여행" },
+  nav: { explore: "탐색", myth: "신화 여행", smash: "설화 부수기" },
   language: "언어",
   searchPlaceholder: "관광지 이름이나 설화 관련 키워드를 검색해 보세요",
   searchLabel: "관광지 검색",
@@ -91,7 +91,7 @@ const en: Messages = {
   brandName: "Jeju Island Folktales",
   description: "Find places in Jeju that match your taste.",
   greeting: "Where shall we go around Jeju?",
-  nav: { explore: "Explore", myth: "Myth Trips" },
+  nav: { explore: "Explore", myth: "Myth Trips", smash: "Myth Smash" },
   language: "Language",
   searchPlaceholder: "Search by place name or myth keyword",
   searchLabel: "Search places",
@@ -132,7 +132,7 @@ const ja: Messages = {
   brandName: "済州島の説話物語",
   description: "好みに合った済州の観光地を探せます。",
   greeting: "済州のどこを巡りましょうか？",
-  nav: { explore: "探す", myth: "神話の旅" },
+  nav: { explore: "探す", myth: "神話の旅", smash: "神話スマッシュ" },
   language: "言語",
   searchPlaceholder: "観光地名や説話のキーワードで検索",
   searchLabel: "観光地を検索",
@@ -173,7 +173,7 @@ const zh: Messages = {
   brandName: "济州岛传说故事",
   description: "寻找符合你喜好的济州景点。",
   greeting: "想去济州哪里转一圈？",
-  nav: { explore: "探索", myth: "神话之旅" },
+  nav: { explore: "探索", myth: "神话之旅", smash: "神话爆破" },
   language: "语言",
   searchPlaceholder: "搜索景点名称或传说关键词",
   searchLabel: "搜索景点",
@@ -214,7 +214,7 @@ const es: Messages = {
   brandName: "Leyendas de la isla de Jeju",
   description: "Encuentra lugares de Jeju a tu gusto.",
   greeting: "¿Por dónde recorremos Jeju?",
-  nav: { explore: "Explorar", myth: "Viaje mítico" },
+  nav: { explore: "Explorar", myth: "Viaje mítico", smash: "Rompeleyendas" },
   language: "Idioma",
   searchPlaceholder: "Busca por lugar o palabra clave de leyendas",
   searchLabel: "Buscar lugares",
