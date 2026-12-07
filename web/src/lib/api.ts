@@ -87,9 +87,10 @@ export type MythAdminFilters = {
 
 const adminMythPath = "/admin/myth/stories";
 
-export function fetchAdminMythStories(token: string, filters: MythAdminFilters, signal: AbortSignal) {
+export function fetchAdminMythStories(token: string, filters: MythAdminFilters, cursor: string | null, signal: AbortSignal) {
   const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
-  return getJson<{ items: AdminMythStory[]; total: number }>(`${adminMythPath}?${params}`, signal, {
+  if (cursor) params.set("cursor", cursor);
+  return getJson<{ items: AdminMythStory[]; total: number; next_cursor: string | null }>(`${adminMythPath}?${params}`, signal, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });

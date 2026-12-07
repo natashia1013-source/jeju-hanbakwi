@@ -124,6 +124,16 @@ class FakeRepo:
         story = self.myth_stories.get(story_id)
         return story if story and not story["hidden"] else None
 
+    def list_admin_myth_story_batch(self, kind, area, visibility, after, limit):
+        def key(story):
+            return story["sort_order"], story["id"]
+
+        stories = sorted(self.list_myth_stories(kind, area, visibility=visibility), key=key)
+        return [story for story in stories if after is None or key(story) > after][:limit]
+
+    def count_admin_myth_stories(self, kind, area, visibility):
+        return len(self.list_myth_stories(kind, area, visibility=visibility))
+
     def create_myth_story(self, values):
         if values["id"] in self.myth_stories:
             raise MythStoryAlreadyExists

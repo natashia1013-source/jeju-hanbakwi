@@ -127,6 +127,7 @@ class AdminMythStory(MythStory):
 class AdminMythStoryList(BaseModel):
     items: list[AdminMythStory]
     total: int
+    next_cursor: str | None
 
 
 class MythStoryVisibility(BaseModel):

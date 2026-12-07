@@ -159,3 +159,58 @@ def test_myth_admin_story_lifecycle(client, myth_admin):
 def test_myth_admin_validates_writes(client, myth_admin, change):
     response = client.post(ADMIN_PATH, json={**NEW_STORY, **change}, headers=ADMIN_HEADERS)
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("query", ["", "바다물결"])
+def test_myth_admin_cursor_pages_order_ties_and_filters(client, repo, myth_admin, query):
+    for story_id, order, body, hidden in [
+        ("aa-tie", 8, "바다 물결", False),
+        ("bb-other", 8, "하늘", False),
+        ("cc-tie", 8, "바다 물결", False),
+        ("dd-hidden", 8, "바다 물결", True),
+        ("ee-last", 9, "바다 물결", False),
+    ]:
+        created = client.post(ADMIN_PATH, json={
+            **NEW_STORY, "id": story_id, "sort_order": order, "story": body,
+        }, headers=ADMIN_HEADERS)
+        assert created.status_code == 201
+        repo.update_myth_story(story_id, {"hidden": hidden})
+
+    params = {"q": query, "kind": "전설", "area": "동부", "visibility": "visible", "limit": 2}
+    first = client.get(ADMIN_PATH, params=params, headers=ADMIN_HEADERS).json()
+    expected = ["aa-tie", "cc-tie", "ee-last"] if query else [
+        "seolmundae", "aa-tie", "bb-other", "cc-tie", "ee-last",
+    ]
+    ids = []
+    page = first
+    while True:
+        assert page["total"] == len(expected)
+        ids.extend(story["id"] for story in page["items"])
+        if page["next_cursor"] is None:
+            break
+        page = client.get(ADMIN_PATH, params={**params, "cursor": page["next_cursor"]}, headers=ADMIN_HEADERS).json()
+    assert ids == expected
+
+
+@pytest.mark.parametrize("params", [{"cursor": "bad"}, {"limit": 0}, {"limit": 51}])
+def test_myth_admin_rejects_invalid_page(client, myth_admin, params):
+    assert client.get(ADMIN_PATH, params=params, headers=ADMIN_HEADERS).status_code == 422
+
+
+def test_myth_admin_search_finds_matches_across_database_batches(client, repo, myth_admin):
+    for index in range(205):
+        repo.create_myth_story({
+            **NEW_STORY,
+            "id": f"batch-{index:03}",
+            "story": "진주 파도" if index in (0, 204) else "하늘",
+        })
+    params = {"q": "진주파도", "limit": 1, "visibility": "visible"}
+    first = client.get(ADMIN_PATH, params=params, headers=ADMIN_HEADERS).json()
+    assert first["total"] == 2
+    assert [story["id"] for story in first["items"]] == ["batch-000"]
+    repo.update_myth_story("batch-000", {"hidden": True})
+    second = client.get(ADMIN_PATH, params={
+        **params, "cursor": first["next_cursor"],
+    }, headers=ADMIN_HEADERS).json()
+    assert [story["id"] for story in second["items"]] == ["batch-204"]
+    assert second["total"] == 1 and second["next_cursor"] is None

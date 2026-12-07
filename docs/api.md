@@ -176,7 +176,8 @@
 
 - 모든 요청에 구글 로그인 액세스 토큰을 `Authorization: Bearer <token>`으로 보냅니다. 서버의 `MYTH_ADMIN_USER_IDS`에 등록한 Supabase 사용자 UUID만 허용합니다. 로그인 오류는 401, 권한 부족은 403입니다.
 - 운영 설정은 Supabase의 Authentication → Users에서 관리자 UUID를 찾아 서버 환경변수에 쉼표로 구분해 넣고, 로그인 리디렉션 허용 주소에 웹의 `/admin/myth`를 추가합니다.
-- 목록은 `{ items, total }`을 반환합니다. `kind`, `area`, `q`(최대 50자), `visibility=all|visible|hidden`(기본 `all`)을 함께 사용할 수 있습니다. 검색은 제목·인물·장소·키워드·식별자·요약·본문에 적용합니다.
+- 목록과 검색은 `{ items, total, next_cursor }`를 반환합니다. `limit`으로 페이지 크기를 지정합니다(기본 20, 1~50). 첫 요청에는 `cursor`를 생략하고 다음 요청에는 같은 검색 조건과 함께 직전 응답의 `next_cursor`를 보냅니다. 마지막 페이지의 `next_cursor`는 `null`입니다. `total`은 현재 검색 조건에 맞는 전체 개수입니다.
+- `kind`, `area`, `q`(최대 50자), `visibility=all|visible|hidden`(기본 `all`)을 함께 사용할 수 있습니다. 검색은 제목·인물·장소·키워드·식별자·요약·본문에 적용합니다. 정렬은 `sort_order`, `id` 오름차순입니다. 잘못된 커서는 422를 반환합니다.
 - 관리자 항목은 공개 설화 필드에 `sort_order`(작을수록 먼저 표시)와 `hidden`을 더합니다. POST는 `id`와 설화 내용을 받아 공개 상태로 등록하고 201을 반환합니다. 식별자는 영문 소문자·숫자·하이픈으로 지정하며 중복은 409입니다.
 - PUT은 항목의 편집 내용을 받아 저장합니다. `id`와 공개 상태는 별도로 관리합니다. PATCH에 `{"hidden": true}` 또는 `{"hidden": false}`를 보내 공개 상태를 바꿉니다. 두 주소 모두 저장된 관리자 항목을 반환하며, 없는 식별자는 404입니다.
 - 운영 DB에 `006_myth_story_visibility.sql`을 적용한 뒤 서버를 배포합니다. 기존 설화는 공개 상태로 시작합니다. 패키지·신 소개·게임 장면과 AI 가이드의 검색 자료는 별도 콘텐츠입니다.

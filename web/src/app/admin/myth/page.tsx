@@ -100,6 +100,13 @@ function StoryManager({ token }: { token: string }) {
               ))}
             </ul>
           )}
+          {(admin.page > 1 || result.next_cursor) && (
+            <nav aria-label="설화 페이지" className="flex items-center justify-center gap-4">
+              <button type="button" className={button} disabled={admin.page === 1 || pending || !!editor || !!confirm} onClick={admin.previousPage}>이전</button>
+              <span>{admin.page}페이지</span>
+              <button type="button" className={button} disabled={!result.next_cursor || pending || !!editor || !!confirm} onClick={admin.nextPage}>다음</button>
+            </nav>
+          )}
         </>
       )}
     </div>

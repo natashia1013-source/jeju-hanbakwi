@@ -6,6 +6,10 @@
 웹의 searchStories(web/src/lib/myth-stories.ts)와 같은 규칙입니다. 한쪽을 고치면 다른 쪽도 맞춥니다.
 """
 
+import json
+from base64 import urlsafe_b64decode, urlsafe_b64encode
+from binascii import Error
+
 from fastapi import HTTPException
 
 from repo import MythStoryAlreadyExists
@@ -38,9 +42,59 @@ def list_stories(repo, kind: str | None = None, area: str | None = None, q: str 
     return search_stories(repo.list_myth_stories(kind=kind, area=area), q)
 
 
-def list_admin_stories(repo, kind, area, q, visibility):
-    stories = repo.list_myth_stories(kind=kind, area=area, visibility=visibility)
-    return search_stories(stories, q, extra_fields=("id", "summary", "story"))
+def _story_key(story: dict) -> tuple[int, str]:
+    return story["sort_order"], story["id"]
+
+
+def _decode_story_cursor(cursor: str | None) -> tuple[int, str] | None:
+    if cursor is None:
+        return None
+    try:
+        order, story_id = json.loads(urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+        if (
+            type(order) is int and -2147483648 <= order <= 2147483647
+            and isinstance(story_id, str) and story_id and all(char.isprintable() for char in story_id)
+            and _encode_story_cursor((order, story_id)) == cursor
+        ):
+            return order, story_id
+    except (ValueError, TypeError, Error):
+        pass
+    raise HTTPException(422, "설화 페이지 커서가 올바르지 않습니다.")
+
+
+def _encode_story_cursor(key: tuple[int, str]) -> str:
+    return urlsafe_b64encode(json.dumps(key, ensure_ascii=False).encode()).decode().rstrip("=")
+
+
+def _search_admin_batches(repo, kind, area, q, visibility, after=None):
+    while batch := repo.list_admin_myth_story_batch(kind, area, visibility, after, 200):
+        yield from search_stories(batch, q, extra_fields=("id", "summary", "story"))
+        after = _story_key(batch[-1])
+
+
+def list_admin_stories(repo, kind, area, q, visibility, cursor, limit):
+    after = _decode_story_cursor(cursor)
+    if _squash(q):
+        # 띄어쓰기 무시 검색과 전체 건수를 유지하면서 DB 결과는 묶음으로 읽습니다.
+        items = []
+        total = 0
+        for story in _search_admin_batches(repo, kind, area, q, visibility):
+            total += 1
+            if after is None and len(items) <= limit:
+                items.append(story)
+        if after is not None:
+            for story in _search_admin_batches(repo, kind, area, q, visibility, after):
+                items.append(story)
+                if len(items) > limit:
+                    break
+    else:
+        items = repo.list_admin_myth_story_batch(kind, area, visibility, after, limit + 1)
+        total = repo.count_admin_myth_stories(kind, area, visibility)
+    return {
+        "items": items[:limit],
+        "total": total,
+        "next_cursor": _encode_story_cursor(_story_key(items[limit - 1])) if len(items) > limit else None,
+    }
 
 
 def create_story(repo, body: MythStoryCreate):

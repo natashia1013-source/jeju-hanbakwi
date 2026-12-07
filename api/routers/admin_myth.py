@@ -23,10 +23,11 @@ def list_stories(
     area: MythArea | None = None,
     q: str = Query(default="", max_length=50),
     visibility: MythVisibility = "all",
+    cursor: str | None = Query(default=None, min_length=1, max_length=1024),
+    limit: int = Query(default=20, ge=1, le=50),
     repo=Depends(get_repo),
 ):
-    items = myth.list_admin_stories(repo, kind, area, q, visibility)
-    return {"items": items, "total": len(items)}
+    return myth.list_admin_stories(repo, kind, area, q, visibility, cursor, limit)
 
 
 @router.post("", response_model=AdminMythStory, status_code=201)
