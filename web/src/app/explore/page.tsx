@@ -1,9 +1,9 @@
 "use client";
 
 // 탐색: 제주의 지역을 고르거나 검색하면, 그곳의 관광지와 거기에 깃든 설화를 사진 카드로 보여 줍니다.
-// 이야기는 서버(GET /myth/stories)에서 받고, 지역 묶기는 lib/myth-regions.ts, 검색은 lib/myth-stories.ts 의 순수 함수가 합니다.
+// 지역과 검색어를 서버에 보내고, 다음 페이지도 같은 조건으로 받습니다.
 // 검색어와 지역은 주소의 쿼리(?q=&region=)와 항상 맞춥니다 → 새로고침하거나 주소를 공유해도 같은 화면이 나옵니다.
-import { Suspense, useMemo } from "react";
+import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Reveal } from "@/components/Reveal";
 import { SearchBar } from "@/components/SearchBar";
@@ -12,11 +12,11 @@ import { Empty, ErrorState, Loading } from "@/components/States";
 import { StoryCard } from "@/components/StoryCard";
 import { ThemeChips } from "@/components/ThemeChips";
 import { useLang } from "@/hooks/useLang";
-import { useMythStories } from "@/hooks/useMythStories";
+import { useMythStoryPages } from "@/hooks/useMythStories";
 import { buildQuery } from "@/lib/format";
 import { regionLabel } from "@/lib/i18n";
-import { MYTH_REGIONS, parseRegion, regionOf, storiesByRegion } from "@/lib/myth-regions";
-import { searchStories } from "@/lib/myth-stories";
+import { MYTH_REGIONS, parseRegion, regionOf, type MythRegion } from "@/lib/myth-regions";
+import { btnOutline } from "@/components/ui";
 
 // useSearchParams 를 쓰는 화면은 Suspense 로 감싸야 빌드가 통과합니다.
 export default function ExplorePage() {
@@ -32,7 +32,6 @@ function Explore() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { lang, t } = useLang();
-  const { state, retry } = useMythStories();
 
   // 1) 주소에서 현재 검색어와 지역을 읽습니다(모르는 지역 이름은 전체로).
   const q = searchParams.get("q") ?? "";
@@ -42,10 +41,6 @@ function Explore() {
   function update(changes: Record<string, string>) {
     router.replace(`${pathname}${buildQuery({ q, region, ...changes })}`, { scroll: false });
   }
-
-  // 3) 받은 이야기를 지역 → 검색어 순으로 거릅니다.
-  const stories = state.status === "ready" ? state.stories : null;
-  const visible = useMemo(() => (stories ? searchStories(storiesByRegion(stories, region), q) : []), [stories, region, q]);
 
   return (
     <div className="space-y-6 p-4 md:p-8">
@@ -67,28 +62,34 @@ function Explore() {
         />
       </Reveal>
 
-      {state.status === "loading" && <Loading />}
-      {state.status === "error" && <ErrorState message={state.message} onRetry={retry} />}
-      {state.status === "ready" &&
-        (visible.length === 0 ? (
-          <Empty title={t.noResultTitle} hint={t.noResultHint} />
-        ) : (
-          <>
-            <p className="text-sm text-muted">{t.storyCount(visible.length)}</p>
-            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {/* 카드는 한 줄(3칸) 안에서 왼쪽부터 차례로 올라옵니다. */}
-              {visible.map((story, i) => (
-                <Reveal as="li" key={story.id} intro delay={(i % 3) * 120}>
-                  <StoryCard
-                    story={story}
-                    placeFirst
-                    regionLabel={regionLabel(lang, regionOf(story))}
-                  />
-                </Reveal>
-              ))}
-            </ul>
-          </>
-        ))}
+      <ExploreResults key={JSON.stringify([q, region])} q={q} region={region} />
     </div>
+  );
+}
+
+function ExploreResults({ q, region }: { q: string; region: MythRegion | null }) {
+  const { lang, t } = useLang();
+  const { page, loading, error, retry, showMore } = useMythStoryPages(q, region, 18);
+  if (!page) return error ? <ErrorState message={error} onRetry={retry} /> : <Loading />;
+  if (page.stories.length === 0) return <Empty title={t.noResultTitle} hint={t.noResultHint} />;
+
+  return (
+    <>
+      <p className="text-sm text-muted" role="status">{t.storyCount(page.total)}</p>
+      <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {page.stories.map((story, i) => (
+          <Reveal as="li" key={story.id} intro delay={(i % 3) * 120}>
+            <StoryCard story={story} placeFirst regionLabel={regionLabel(lang, regionOf(story))} />
+          </Reveal>
+        ))}
+      </ul>
+      {error ? <ErrorState message={error} onRetry={retry} /> : page.nextCursor && (
+        <div className="flex justify-center">
+          <button type="button" className={btnOutline} onClick={showMore} disabled={loading}>
+            {loading ? t.mythPage.loading : t.mythPage.moreStories(Math.max(0, page.total - page.stories.length))}
+          </button>
+        </div>
+      )}
+    </>
   );
 }

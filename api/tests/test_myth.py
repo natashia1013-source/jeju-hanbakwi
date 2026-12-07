@@ -29,6 +29,22 @@ def test_stories_filter_by_kind(client):
     assert body["total"] == 2
 
 
+def test_public_cursor_pages_with_search_and_no_hidden_stories(client, repo):
+    repo.update_myth_story("seolmundae", {"keywords": ["공통 검색"], "sort_order": 1})
+    repo.update_myth_story("samseong", {"keywords": ["공통 검색"], "sort_order": 1})
+    repo.update_myth_story("yeongdeung", {"keywords": ["공통 검색"], "hidden": True})
+    params = {"q": "공통검색", "limit": 1}
+    first = client.get("/myth/stories", params=params).json()
+    assert first["total"] == 2
+    assert [story["id"] for story in first["items"]] == ["samseong"]
+    second = client.get("/myth/stories", params={**params, "cursor": first["next_cursor"]}).json()
+    assert [story["id"] for story in second["items"]] == ["seolmundae"]
+    assert second["total"] == 2 and second["next_cursor"] is None
+    island = client.get("/myth/stories", params={"area": "섬 전체", "limit": 2}).json()
+    assert [story["id"] for story in island["items"]] == ["chogong"]
+    assert client.get("/myth/stories", params={"cursor": "bad"}).status_code == 422
+
+
 def test_stories_bad_kind_is_rejected(client):
     assert client.get("/myth/stories", params={"kind": "동화"}).status_code == 422
 

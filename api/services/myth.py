@@ -13,6 +13,7 @@ from binascii import Error
 from fastapi import HTTPException
 
 from repo import MythStoryAlreadyExists
+from constants import MYTH_KINDS
 from schemas import MythStoryCreate
 
 
@@ -66,34 +67,39 @@ def _encode_story_cursor(key: tuple[int, str]) -> str:
     return urlsafe_b64encode(json.dumps(key, ensure_ascii=False).encode()).decode().rstrip("=")
 
 
-def _search_admin_batches(repo, kind, area, q, visibility, after=None):
-    while batch := repo.list_admin_myth_story_batch(kind, area, visibility, after, 200):
-        yield from search_stories(batch, q, extra_fields=("id", "summary", "story"))
+def _search_batches(repo, kind, area, q, visibility, extra_fields, after=None):
+    while batch := repo.list_myth_story_batch(kind, area, visibility, after, 200):
+        yield from search_stories(batch, q, extra_fields=extra_fields)
         after = _story_key(batch[-1])
 
 
 def list_admin_stories(repo, kind, area, q, visibility, cursor, limit):
+    return page_stories(repo, kind, area, q, visibility, cursor, limit, extra_fields=("id", "summary", "story"))
+
+
+def page_stories(repo, kind, area, q, visibility, cursor, limit, *, extra_fields=(), include_kind_counts=False):
     after = _decode_story_cursor(cursor)
     if _squash(q):
         # 띄어쓰기 무시 검색과 전체 건수를 유지하면서 DB 결과는 묶음으로 읽습니다.
         items = []
         total = 0
-        for story in _search_admin_batches(repo, kind, area, q, visibility):
+        for story in _search_batches(repo, kind, area, q, visibility, extra_fields):
             total += 1
             if after is None and len(items) <= limit:
                 items.append(story)
         if after is not None:
-            for story in _search_admin_batches(repo, kind, area, q, visibility, after):
+            for story in _search_batches(repo, kind, area, q, visibility, extra_fields, after):
                 items.append(story)
                 if len(items) > limit:
                     break
     else:
-        items = repo.list_admin_myth_story_batch(kind, area, visibility, after, limit + 1)
-        total = repo.count_admin_myth_stories(kind, area, visibility)
+        items = repo.list_myth_story_batch(kind, area, visibility, after, limit + 1)
+        total = repo.count_myth_stories(kind, area, visibility)
     return {
         "items": items[:limit],
         "total": total,
         "next_cursor": _encode_story_cursor(_story_key(items[limit - 1])) if len(items) > limit else None,
+        **({"kind_counts": {k: repo.count_myth_stories(k, None, visibility) for k in MYTH_KINDS}} if include_kind_counts else {}),
     }
 
 

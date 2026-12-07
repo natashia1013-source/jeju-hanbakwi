@@ -49,6 +49,8 @@ class MythImage {
       );
 }
 
+typedef MythStoryPage = ({List<MythStory> stories, int total, String? nextCursor, Map<String, int> kindCounts});
+
 /// 신화·전설 이야기 하나(`GET /myth/stories` 의 items).
 class MythStory {
   final String id;
@@ -209,6 +211,11 @@ class MythData {
   final List<MythStory> stories;
   final List<MythPackage> packages;
   final List<MythGod> gods;
+  final String? nextStoryCursor;
+  final Map<String, int> storyKindCounts;
 
-  const MythData({required this.stories, required this.packages, required this.gods});
+  const MythData({
+    required this.stories, required this.packages, required this.gods,
+    this.nextStoryCursor, this.storyKindCounts = const {},
+  });
 }

@@ -52,7 +52,7 @@ export function MythContent() {
           (불러오는 중 · 오류는 위 패키지 구역 한 곳에서만 알려서 같은 안내가 여러 번 나오지 않게 합니다) */}
       {data && data.gods.length > 0 && <MythGods gods={data.gods} />}
       {/* 검정(신들) → 흰색(이야기 카드) → 모래색(장소) 순으로 바탕이 번갈아 바뀝니다. */}
-      {data && <MythStories stories={data.stories} />}
+      {data && <MythStories firstPage={data} />}
       {data && data.packages.length > 0 && <MythPlaces packages={data.packages} />}
 
       <MythSection id="steps">

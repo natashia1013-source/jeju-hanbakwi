@@ -21,28 +21,26 @@ class MythController extends ChangeNotifier with SafeNotifier {
 
   /// 이야기 카드를 처음 몇 개 보여 줄지. "더 보기" 로 9개씩 늘립니다.
   static const int pageSize = 9;
-  int _limit = pageSize;
+  List<MythStory> visibleStories = const [];
+  String? _cursor;
+  int _storySeq = 0;
+  bool storiesLoading = false;
+  String? storiesError;
 
-  List<MythStory> get _stories => data?.stories ?? const [];
-
-  /// 지금 종류로 거른 이야기 전부.
-  List<MythStory> get filteredStories => storiesByKind(_stories, kind);
-
-  /// 화면에 실제로 보여 줄 이야기(더 보기 전까지 잘라서).
-  List<MythStory> get visibleStories {
-    final list = filteredStories;
-    return list.length <= _limit ? list : list.sublist(0, _limit);
+  int countOfKind(String k) {
+    final current = data;
+    if (current == null) return 0;
+    if (current.storyKindCounts.isEmpty) return storiesByKind(current.stories, k).length;
+    if (k == '전체') return current.storyKindCounts.values.fold(0, (sum, count) => sum + count);
+    return current.storyKindCounts[k] ?? 0;
   }
 
-  /// 종류 칩에 붙일 개수.
-  int countOfKind(String k) => storiesByKind(_stories, k).length;
-
-  /// 아직 더 보여 줄 이야기가 있는지, 몇 개 남았는지.
-  int get remaining => (filteredStories.length - _limit).clamp(0, filteredStories.length);
-  bool get hasMore => remaining > 0;
+  int get remaining => (countOfKind(kind) - visibleStories.length).clamp(0, countOfKind(kind));
+  bool get hasMore => _cursor != null;
 
   Future<void> load() async {
     final mine = ++_seq;
+    _storySeq++;
     loading = true;
     error = null;
     notifyListeners();
@@ -50,6 +48,11 @@ class MythController extends ChangeNotifier with SafeNotifier {
       final value = await api.getMythData();
       if (isDisposed || mine != _seq) return;
       data = value;
+      kind = '전체';
+      visibleStories = value.stories;
+      _cursor = value.nextStoryCursor;
+      storiesLoading = false;
+      storiesError = null;
     } on ApiException catch (e) {
       if (isDisposed || mine != _seq) return;
       error = e.message;
@@ -59,15 +62,39 @@ class MythController extends ChangeNotifier with SafeNotifier {
   }
 
   /// 종류를 바꾸면 목록이 달라지므로 "더 보기"를 처음으로 되돌립니다.
-  void setKind(String value) {
+  Future<void> setKind(String value) async {
     if (value == kind) return;
     kind = value;
-    _limit = pageSize;
-    notifyListeners();
+    await _loadStories();
   }
 
-  void showMore() {
-    _limit += pageSize;
+  Future<void> showMore() async {
+    if (storiesLoading || !hasMore) return;
+    await _loadStories(cursor: _cursor);
+  }
+
+  Future<void> retryStories() => _loadStories(cursor: _cursor);
+
+  Future<void> _loadStories({String? cursor}) async {
+    final mine = ++_storySeq;
+    if (cursor == null) {
+      visibleStories = const [];
+      _cursor = null;
+    }
+    storiesError = null;
+    storiesLoading = true;
+    notifyListeners();
+    try {
+      final page = await api.getMythStoryPage(kind: kind == '전체' ? null : kind, cursor: cursor, limit: pageSize);
+      if (isDisposed || mine != _storySeq) return;
+      final existing = visibleStories.map((story) => story.id).toSet();
+      visibleStories = [...visibleStories, ...page.stories.where((story) => existing.add(story.id))];
+      _cursor = page.nextCursor;
+    } on ApiException catch (e) {
+      if (isDisposed || mine != _storySeq) return;
+      storiesError = e.message;
+    }
+    storiesLoading = false;
     notifyListeners();
   }
 }

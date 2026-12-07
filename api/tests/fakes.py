@@ -116,7 +116,7 @@ class FakeRepo:
     def list_myth_stories(self, kind=None, area=None, *, visibility="visible"):
         return [
             s for s in _by_order(self.myth_stories.values())
-            if (kind is None or s["kind"] == kind) and (area is None or s["area"] == area)
+            if (kind is None or s["kind"] == kind) and (area is None or (s["area"] or "섬 전체") == area)
             and (visibility == "all" or s["hidden"] == (visibility == "hidden"))
         ]
 
@@ -124,14 +124,14 @@ class FakeRepo:
         story = self.myth_stories.get(story_id)
         return story if story and not story["hidden"] else None
 
-    def list_admin_myth_story_batch(self, kind, area, visibility, after, limit):
+    def list_myth_story_batch(self, kind, area, visibility, after, limit):
         def key(story):
             return story["sort_order"], story["id"]
 
         stories = sorted(self.list_myth_stories(kind, area, visibility=visibility), key=key)
         return [story for story in stories if after is None or key(story) > after][:limit]
 
-    def count_admin_myth_stories(self, kind, area, visibility):
+    def count_myth_stories(self, kind, area, visibility):
         return len(self.list_myth_stories(kind, area, visibility=visibility))
 
     def create_myth_story(self, values):

@@ -76,13 +76,15 @@ class SupabaseRepo:
     def _filter_myth_stories(self, query, kind, area, visibility):
         if kind:
             query = query.eq("kind", kind)
-        if area:
+        if area == "섬 전체":
+            query = query.is_("area", "null")
+        elif area:
             query = query.eq("area", area)
         if visibility != "all":
             query = query.eq("hidden", visibility == "hidden")
         return query
 
-    def list_admin_myth_story_batch(self, kind, area, visibility, after, limit):
+    def list_myth_story_batch(self, kind, area, visibility, after, limit):
         query = self._filter_myth_stories(self.db.table("myth_stories").select("*"), kind, area, visibility)
         if after is not None:
             order, story_id = after
@@ -91,7 +93,7 @@ class SupabaseRepo:
             query = query.or_(f"sort_order.gt.{order},and(sort_order.eq.{order},id.gt.{story_id})")
         return query.order("sort_order").order("id").limit(limit).execute().data
 
-    def count_admin_myth_stories(self, kind, area, visibility):
+    def count_myth_stories(self, kind, area, visibility):
         query = self.db.table("myth_stories").select("id", count="exact", head=True)
         return self._filter_myth_stories(query, kind, area, visibility).execute().count or 0
 

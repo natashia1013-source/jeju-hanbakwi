@@ -77,6 +77,11 @@ class MythStoryList(BaseModel):
     total: int
 
 
+class MythStoryPage(MythStoryList):
+    next_cursor: str | None
+    kind_counts: dict[str, int] | None = None
+
+
 class MythStoryEdit(MythStoryContent):
     model_config = ConfigDict(extra="forbid")
 
