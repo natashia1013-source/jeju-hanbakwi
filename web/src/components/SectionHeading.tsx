@@ -33,7 +33,7 @@ export function SectionHeading({ eyebrow, title, body, level = 2, className = ""
     <div className={`space-y-3 ${className}`}>
       {eyebrow && (
         <Reveal intro>
-          <p className="text-sm font-semibold text-muted">{eyebrow}</p>
+          <p className="text-sm font-semibold text-ocean-ink/80">{eyebrow}</p>
         </Reveal>
       )}
       {level === 1 ? (
@@ -56,7 +56,7 @@ export function SectionHeading({ eyebrow, title, body, level = 2, className = ""
       )}
       {body && (
         <Reveal intro delay={bodyDelay}>
-          <p className="max-w-xl whitespace-pre-line text-muted md:text-lg">{body}</p>
+          <p className="max-w-xl whitespace-pre-line text-ocean-ink/85 md:text-lg">{body}</p>
         </Reveal>
       )}
     </div>

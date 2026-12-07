@@ -68,7 +68,11 @@ export function getStoryImageForPlace(placeId?: string): string | undefined {
   return `/myth/stories/${meta.storyId}.jpg`;
 }
 
-export function resolveCourseHero(mythText: string, fallbackPlaceId?: string): {
+export function resolveCourseHero(
+  mythText: string,
+  fallbackPlaceId?: string,
+  preferredName?: string,
+): {
   heroName: string;
   heroImage: string;
 } {
@@ -81,8 +85,11 @@ export function resolveCourseHero(mythText: string, fallbackPlaceId?: string): {
   if (/자청비/.test(mythText)) return { heroName: "자청비", heroImage: godImage("jacheongbi") };
   if (/바람웃또|서귀본향/.test(mythText)) return { heroName: "바람웃또", heroImage: godImage("barameutto") };
   if (/산방덕|산방산/.test(mythText)) return { heroName: "산방덕이", heroImage: "/myth/stories/sanbangdeok.jpg" };
+  if (/용과\s*백마|용연/.test(mythText)) return { heroName: "용과 백마", heroImage: "/myth/stories/yongyeon.jpg" };
+  if (/돼지고기|제주의\s*여신/.test(mythText)) return { heroName: "제주의 여신들", heroImage: godImage("baekjuddo") };
+  const baseName = (preferredName ?? mythText).split("·")[0]?.trim();
   return {
-    heroName: mythText.split("·")[0]?.trim() || "제주 설화 주인공",
+    heroName: baseName || "제주 설화 주인공",
     heroImage: getStoryImageForPlace(fallbackPlaceId) ?? godImage("seolmundae"),
   };
 }
@@ -261,7 +268,7 @@ export function fromApiPackage(pkg: MythPackage): StarterTemplate {
   const firstMatched = ALL_STAGE_LIST.find(
     (m) => firstPlaceName && (m.placeName === firstPlaceName || firstPlaceName.includes(m.placeName)),
   );
-  const hero = resolveCourseHero(`${pkg.myth} ${pkg.title}`, firstMatched?.placeId);
+  const hero = resolveCourseHero(`${pkg.myth} ${pkg.title}`, firstMatched?.placeId, pkg.myth);
 
   return {
     id: pkg.id,

@@ -179,12 +179,13 @@ class _HeroSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 768;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(32),
         child: AspectRatio(
-          aspectRatio: 3 / 4,
+          aspectRatio: wide ? 16 / 9 : 3 / 4,
           child: Stack(
             fit: StackFit.expand,
             children: [

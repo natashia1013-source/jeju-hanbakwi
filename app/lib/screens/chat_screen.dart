@@ -172,23 +172,79 @@ class _ChatConversationState extends State<_ChatConversation> {
                     const LinearProgressIndicator(semanticsLabel: Brand.chatWaiting),
                     const Text(Brand.chatWaiting),
                   ],
-                  for (final turn in turns)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(turn.question, style: const TextStyle(fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 8),
-                          SelectableText(turn.reply.answer),
-                          for (final card in turn.reply.cards) _ResultCard(card: card, chat: _chat),
-                          if (turn.reply.itinerary.isNotEmpty) ...[
-                            const Text(Brand.chatItinerary, style: TextStyle(fontWeight: FontWeight.bold)),
-                            _ChatItinerary(days: turn.reply.itinerary, chat: _chat),
-                          ],
-                        ],
-                      ),
-                    ),
+                  for (var turnIdx = 0; turnIdx < turns.length; turnIdx++)
+                    Builder(builder: (context) {
+                      final turn = turns[turnIdx];
+                      final hasCourse = turn.reply.itinerary.isNotEmpty || turn.reply.cards.isNotEmpty;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.card),
+                            border: Border.all(color: AppColors.line),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(turn.question, style: const TextStyle(fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 8),
+                              SelectableText(turn.reply.answer),
+                              for (final card in turn.reply.cards) _ResultCard(card: card, chat: _chat),
+                              if (turn.reply.itinerary.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                const Text(Brand.chatItinerary, style: TextStyle(fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 6),
+                                _ChatItinerary(days: turn.reply.itinerary, chat: _chat),
+                              ],
+                              if (hasCourse) ...[
+                                const SizedBox(height: 10),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    const chapters = ['서막', '전개', '절정', '여운'];
+                                    const times = ['오전', '점심', '오후', '노을'];
+                                    final srcDays = turn.reply.itinerary.isNotEmpty
+                                        ? [for (final d in turn.reply.itinerary) (day: d.day, spots: d.spots)]
+                                        : [(day: 1, spots: turn.reply.cards)];
+                                    final days = [
+                                      for (var dIdx = 0; dIdx < srcDays.length; dIdx++)
+                                        SavedCourseDay(
+                                          day: srcDays[dIdx].day,
+                                          title: srcDays[dIdx].spots.map((s) => s.title.split(' · ').first).take(3).join(' → '),
+                                          stops: [
+                                            for (var sIdx = 0; sIdx < srcDays[dIdx].spots.length; sIdx++)
+                                              SavedCourseStop(
+                                                id: '${srcDays[dIdx].day}-$sIdx-${srcDays[dIdx].spots[sIdx].id}',
+                                                place: srcDays[dIdx].spots[sIdx].title,
+                                                story: srcDays[dIdx].spots[sIdx].summary,
+                                                chapter: chapters[sIdx.clamp(0, chapters.length - 1)],
+                                                time: times[sIdx % times.length],
+                                              ),
+                                          ],
+                                        ),
+                                    ];
+                                    final lead = days.expand((d) => d.stops).take(2).map((s) => s.place.split(' · ').first).join(' · ');
+                                    AppScope.of(context).mythBookmarks.saveCourse(
+                                      SavedMythCourse(
+                                        id: 'ai-${DateTime.now().millisecondsSinceEpoch}-$turnIdx',
+                                        title: lead.isNotEmpty ? 'AI 추천 · $lead 코스' : 'AI 추천 신화 코스',
+                                        source: 'AI 추천',
+                                        summary: turn.reply.answer,
+                                        days: days,
+                                      ),
+                                    );
+                                    showSnack(context, '마이페이지(내 여행)에 코스를 저장했어요!');
+                                  },
+                                  icon: const Icon(Icons.bookmark_add_outlined, size: 16),
+                                  label: const Text('마이페이지에 코스 저장'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
                   if (turns.isEmpty && pending == null) ...[
                     _GuideIntro(description: AppScope.of(context).lang.t.chatDescription),
                     const SizedBox(height: 8),

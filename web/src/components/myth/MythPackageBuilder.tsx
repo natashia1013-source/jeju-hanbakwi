@@ -252,11 +252,11 @@ export function MythPackageBuilder({ apiPackages = [] }: { apiPackages?: MythPac
           </span>
         </div>
 
-        <div ref={courseRailRef} className="no-scrollbar overflow-x-auto py-1 md:overflow-visible">
+        <div ref={courseRailRef} className="no-scrollbar overflow-x-auto py-1 md:overflow-x-clip lg:mx-10">
           <ul
             aria-label="추천 신화 코스"
             style={railShift}
-            className="flex w-max snap-x gap-4 px-4 will-change-transform lg:px-12 xl:pl-[max(3rem,calc((100vw-72rem)/2+3rem))]"
+            className="flex w-max snap-x gap-4 px-4 will-change-transform lg:px-8 xl:pl-[max(2rem,calc((100vw-72rem)/2+0.5rem))]"
           >
             {templates.map((tpl) => {
               const isSelected = selectedTemplateId === tpl.id;

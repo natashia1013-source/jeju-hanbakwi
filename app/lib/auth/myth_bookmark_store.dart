@@ -67,12 +67,77 @@ String classifyMythTheme(MythStory story) {
   return '마을·인물 전설';
 }
 
-/// 설화 북마크(찜하기) 저장소. 로그인 전에도 마음에 드는 설화를 모아 두고 AI 가이드 추천에 쓸 수 있습니다.
+class SavedCourseStop {
+  const SavedCourseStop({
+    required this.id,
+    required this.place,
+    required this.story,
+    required this.chapter,
+    required this.time,
+  });
+
+  final String id;
+  final String place;
+  final String story;
+  final String chapter;
+  final String time;
+}
+
+class SavedCourseDay {
+  const SavedCourseDay({required this.day, required this.title, required this.stops});
+  final int day;
+  final String title;
+  final List<SavedCourseStop> stops;
+}
+
+class SavedMythCourse {
+  const SavedMythCourse({
+    required this.id,
+    required this.title,
+    required this.source,
+    required this.summary,
+    required this.days,
+  });
+
+  final String id;
+  final String title;
+  final String source;
+  final String summary;
+  final List<SavedCourseDay> days;
+
+  int get stopCount => days.fold(0, (sum, d) => sum + d.stops.length);
+}
+
+/// 설화 북마크(찜하기) + 저장한 신화 코스 저장소.
 class MythBookmarkStore extends ChangeNotifier {
   final List<MythBookmark> _items = [];
+  final List<SavedMythCourse> _courses = [];
 
   List<MythBookmark> get items => List.unmodifiable(_items);
   int get count => _items.length;
+
+  List<SavedMythCourse> get courses => List.unmodifiable(_courses);
+  int get courseCount => _courses.length;
+
+  void saveCourse(SavedMythCourse course) {
+    _courses.insert(0, course);
+    if (_courses.length > 10) _courses.removeLast();
+    notifyListeners();
+  }
+
+  void updateCourse(SavedMythCourse updated) {
+    final idx = _courses.indexWhere((c) => c.id == updated.id);
+    if (idx >= 0) {
+      _courses[idx] = updated;
+      notifyListeners();
+    }
+  }
+
+  void removeCourse(String id) {
+    final before = _courses.length;
+    _courses.removeWhere((c) => c.id == id);
+    if (_courses.length != before) notifyListeners();
+  }
 
   bool isBookmarked(String storyId) => _items.any((e) => e.id == storyId);
 

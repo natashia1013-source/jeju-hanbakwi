@@ -108,6 +108,8 @@ class _LoggedOutView extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const _MythBookmarksSection(),
+        const SizedBox(height: 16),
+        const _SavedCoursesSection(),
       ],
     );
   }
@@ -153,7 +155,13 @@ class _LoggedInView extends StatelessWidget {
               children: [
                 SingleChildScrollView(
                   padding: EdgeInsets.all(16),
-                  child: _MythBookmarksSection(),
+                  child: Column(
+                    children: [
+                      _MythBookmarksSection(),
+                      SizedBox(height: 16),
+                      _SavedCoursesSection(),
+                    ],
+                  ),
                 ),
                 FavoritesTab(),
                 TripsTab(),
@@ -315,6 +323,226 @@ class _MythBookmarksSectionState extends State<_MythBookmarksSection> {
                     ),
                   ),
                 ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 저장한 신화 코스: 코스 수정(제목·순서 삭제) + 이 코스대로 설화 카드 설명듣기.
+class _SavedCoursesSection extends StatelessWidget {
+  const _SavedCoursesSection();
+
+  Future<void> _openEditDialog(BuildContext context, SavedMythCourse course) async {
+    final titleCtrl = TextEditingController(text: course.title);
+    var days = [
+      for (final d in course.days) SavedCourseDay(day: d.day, title: d.title, stops: [...d.stops]),
+    ];
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('코스 수정'),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(labelText: '코스 제목'),
+                  ),
+                  const SizedBox(height: 12),
+                  for (var dIdx = 0; dIdx < days.length; dIdx++) ...[
+                    Text('${days[dIdx].day}일차', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 6),
+                    for (var sIdx = 0; sIdx < days[dIdx].stops.length; sIdx++)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(days[dIdx].stops[sIdx].place, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text('${days[dIdx].stops[sIdx].chapter} · ${days[dIdx].stops[sIdx].time}'),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          onPressed: () {
+                            setModalState(() {
+                              final nextStops = [...days[dIdx].stops]..removeAt(sIdx);
+                              days[dIdx] = SavedCourseDay(day: days[dIdx].day, title: days[dIdx].title, stops: nextStops);
+                            });
+                          },
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('취소')),
+            FilledButton(
+              onPressed: () {
+                AppScope.of(context).mythBookmarks.updateCourse(
+                  SavedMythCourse(
+                    id: course.id,
+                    title: titleCtrl.text.trim().isEmpty ? course.title : titleCtrl.text.trim(),
+                    source: course.source,
+                    summary: course.summary,
+                    days: days,
+                  ),
+                );
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('수정 저장'),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleCtrl.dispose();
+  }
+
+  Future<void> _openStoryGuideDialog(BuildContext context, SavedMythCourse course) async {
+    final flat = [
+      for (final d in course.days)
+        for (final stop in d.stops) (day: d.day, stop: stop),
+    ];
+    if (flat.isEmpty) return;
+    var index = 0;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final item = flat[index];
+          return AlertDialog(
+            title: Text('${course.title} (${index + 1}/${flat.length})'),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        Chip(label: Text('${item.day}일차 · ${item.stop.chapter}')),
+                        Chip(label: Text(item.stop.time)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(item.stop.place, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    Text(item.stop.story, style: const TextStyle(height: 1.6)),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: index > 0 ? () => setModalState(() => index--) : null,
+                child: const Text('이전 설화'),
+              ),
+              TextButton(
+                onPressed: index < flat.length - 1 ? () => setModalState(() => index++) : null,
+                child: const Text('다음 설화'),
+              ),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('닫기')),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final store = scope.mythBookmarks;
+    return ListenableBuilder(
+      listenable: Listenable.merge([store, scope.lang]),
+      builder: (context, _) {
+        return Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '저장한 신화 여행 코스 (${store.courseCount})',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+              ),
+              const SizedBox(height: 12),
+              if (store.courseCount == 0)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.islandSky.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Text(
+                    'AI 가이드에서 추천받은 코스를 저장하면 여기에서 수정하고 설화 순서대로 설명을 들을 수 있어요.',
+                    style: TextStyle(color: AppColors.muted, height: 1.5),
+                  ),
+                )
+              else
+                for (final course in store.courses)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.islandSky.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                course.title,
+                                style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, size: 18),
+                              onPressed: () => store.removeCourse(course.id),
+                            ),
+                          ],
+                        ),
+                        Text('${course.source} · ${course.stopCount}곳',
+                            style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => _openStoryGuideDialog(context, course),
+                              icon: const Icon(Icons.menu_book_outlined, size: 15),
+                              label: const Text('이 코스대로 설명듣기'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => _openEditDialog(context, course),
+                              icon: const Icon(Icons.edit_outlined, size: 15),
+                              label: const Text('코스 수정'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
             ],
           ),
         );
