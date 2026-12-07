@@ -4,6 +4,8 @@ import 'api/api_client.dart';
 import 'auth/ai_key_store.dart';
 import 'auth/auth_service.dart';
 import 'auth/favorites_store.dart';
+import 'auth/myth_bookmark_store.dart';
+import 'i18n.dart';
 
 /// 탐색 탭에 "이 조건으로 찾아 줘" 하고 전달하는 요청(검색어 · 지역 권역).
 /// 같은 조건을 두 번 보내도 새 요청으로 보이도록 객체 자체를 비교합니다.
@@ -53,6 +55,8 @@ class AppScope extends InheritedWidget {
     required this.favorites,
     required this.shell,
     required this.aiKey,
+    required this.lang,
+    required this.mythBookmarks,
     required super.child,
   });
 
@@ -61,9 +65,14 @@ class AppScope extends InheritedWidget {
   final FavoritesStore favorites;
   final ShellController shell;
   final AiKeyStore aiKey; // 설정 화면에 넣은 내 AI 키
+  final LangController lang;
+  final MythBookmarkStore mythBookmarks;
+
+  static AppScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>();
 
   static AppScope of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    final scope = maybeOf(context);
     assert(scope != null, 'AppScope 가 위젯 트리에 없어요.');
     return scope!;
   }

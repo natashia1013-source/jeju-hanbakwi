@@ -8,7 +8,7 @@ class AppColors {
   static const ink = Color(0xFF16233D); // 본문 글자
   static const muted = Color(0xFF6B7280); // 보조 글자
   static const line = Color(0xFFE7E2DA); // 테두리
-  static const sand = Color(0xFFFAF7F2); // 페이지 바탕
+  static const sand = islandSky; // 헤더 하늘색으로 통일 (베이지 제거)
   static const daySky = Color(0xFFC7E5F4);
   static const islandSky = Color(0xFFCFDFEA);
   static const daySkyDeep = Color(0xFF92D5F7);

@@ -5,7 +5,9 @@ import 'app_scope.dart';
 import 'auth/ai_key_store.dart';
 import 'auth/auth_service.dart';
 import 'auth/favorites_store.dart';
+import 'auth/myth_bookmark_store.dart';
 import 'brand.dart';
+import 'i18n.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
 
@@ -26,9 +28,13 @@ class _JejuAppState extends State<JejuApp> {
   late final ShellController _shell = ShellController();
   late final FavoritesStore _favorites = FavoritesStore(api: widget.api, auth: widget.auth);
   late final AiKeyStore _aiKey = widget.aiKey ?? AiKeyStore(MemoryKeyVault());
+  late final LangController _lang = LangController();
+  late final MythBookmarkStore _mythBookmarks = MythBookmarkStore();
 
   @override
   void dispose() {
+    _mythBookmarks.dispose();
+    _lang.dispose();
     _favorites.dispose();
     _shell.dispose();
     super.dispose();
@@ -42,6 +48,8 @@ class _JejuAppState extends State<JejuApp> {
       favorites: _favorites,
       shell: _shell,
       aiKey: _aiKey,
+      lang: _lang,
+      mythBookmarks: _mythBookmarks,
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,

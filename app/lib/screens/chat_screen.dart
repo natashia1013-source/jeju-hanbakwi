@@ -3,8 +3,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
 import '../app_scope.dart';
+import '../auth/myth_bookmark_store.dart';
 import '../brand.dart';
 import '../controllers/chat_controller.dart';
+import '../i18n.dart';
 import '../models/chat.dart';
 import '../theme.dart';
 import '../widgets/login_prompt.dart';
@@ -14,69 +16,98 @@ import 'settings_screen.dart';
 import 'spot_detail_screen.dart';
 
 class ChatScreen extends StatelessWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, this.initialPrompt});
+  final String? initialPrompt;
 
-  static Future<void> open(BuildContext context) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChatScreen()));
+  static Future<void> open(BuildContext context, {String? initialPrompt}) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ChatScreen(initialPrompt: initialPrompt)));
 
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
-    return Scaffold(
-      backgroundColor: AppColors.islandSky,
-      appBar: AppBar(
-        backgroundColor: AppColors.islandSky,
-        title: const Text(Brand.chatName),
-        actions: [
-          IconButton(
-            tooltip: Brand.chatKey,
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => SettingsScreen.open(context),
+    return ListenableBuilder(
+      listenable: scope.lang,
+      builder: (context, _) {
+        final s = scope.lang.t;
+        return Scaffold(
+          backgroundColor: AppColors.islandSky,
+          appBar: AppBar(
+            backgroundColor: AppColors.islandSky,
+            title: Text(s.chatName),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Center(child: LangMenuButton(controller: scope.lang)),
+              ),
+              IconButton(
+                tooltip: Brand.chatKey,
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => SettingsScreen.open(context),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: CenteredBody(
-          maxWidth: 760,
-          child: ListenableBuilder(
-            listenable: scope.auth,
-            builder: (context, _) {
-              final userId = scope.auth.userId;
-              if (userId != null) {
-                return _ChatConversation(key: ValueKey(userId), api: scope.api);
-              }
-              return ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  const _GuideIntro(),
-                  const SizedBox(height: 16),
-                  Text(scope.auth.configured ? Brand.chatFree : Brand.loginNotReady),
-                  if (scope.auth.configured)
-                    FilledButton(
-                      onPressed: () async {
-                        if (!await confirmPrivacyConsent(context)) return;
-                        try {
-                          await scope.auth.signInWithGoogle();
-                        } catch (_) {
-                          if (context.mounted) {
-                            showSnack(context, Brand.chatLoginError);
-                          }
-                        }
-                      },
-                      child: const Text(Brand.chatLogin),
-                    ),
-                ],
-              );
-            },
+          body: SafeArea(
+            child: CenteredBody(
+              maxWidth: 760,
+              child: ListenableBuilder(
+                listenable: Listenable.merge([scope.auth, scope.mythBookmarks]),
+                builder: (context, _) {
+                  final userId = scope.auth.userId;
+                  if (userId != null) {
+                    return _ChatConversation(key: ValueKey(userId), api: scope.api, initialPrompt: initialPrompt);
+                  }
+                  return ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      _GuideIntro(description: s.chatDescription),
+                      if (scope.mythBookmarks.count > 0) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.card),
+                            border: Border.all(color: AppColors.line),
+                          ),
+                          child: Text(
+                            MythBookmarkStore.buildPrompt(scope.mythBookmarks.items),
+                            style: const TextStyle(fontSize: 13, color: AppColors.ink, height: 1.45),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Text(scope.auth.configured ? Brand.chatFree : Brand.loginNotReady),
+                      if (scope.auth.configured) ...[
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: () async {
+                            if (!await confirmPrivacyConsent(context)) return;
+                            try {
+                              await scope.auth.signInWithGoogle();
+                            } catch (_) {
+                              if (context.mounted) {
+                                showSnack(context, Brand.chatLoginError);
+                              }
+                            }
+                          },
+                          child: Text(s.googleLogin),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
 class _GuideIntro extends StatelessWidget {
-  const _GuideIntro();
+  const _GuideIntro({this.description = Brand.chatDescription});
+  final String description;
 
   @override
   Widget build(BuildContext context) {
@@ -85,17 +116,18 @@ class _GuideIntro extends StatelessWidget {
         color: AppColors.midnight,
         borderRadius: BorderRadius.circular(AppRadius.card),
       ),
-      child: const Padding(
-        padding: EdgeInsets.all(20),
-        child: Text(Brand.chatDescription, style: TextStyle(color: AppColors.star)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text(description, style: const TextStyle(color: AppColors.star)),
       ),
     );
   }
 }
 
 class _ChatConversation extends StatefulWidget {
-  const _ChatConversation({super.key, required this.api});
+  const _ChatConversation({super.key, required this.api, this.initialPrompt});
   final ApiClient api;
+  final String? initialPrompt;
 
   @override
   State<_ChatConversation> createState() => _ChatConversationState();
@@ -103,7 +135,7 @@ class _ChatConversation extends StatefulWidget {
 
 class _ChatConversationState extends State<_ChatConversation> {
   late final _chat = ChatController(widget.api);
-  final _input = TextEditingController();
+  late final _input = TextEditingController(text: widget.initialPrompt ?? '');
 
   @override
   void dispose() {
@@ -158,9 +190,21 @@ class _ChatConversationState extends State<_ChatConversation> {
                       ),
                     ),
                   if (turns.isEmpty && pending == null) ...[
-                    const _GuideIntro(),
+                    _GuideIntro(description: AppScope.of(context).lang.t.chatDescription),
                     const SizedBox(height: 8),
                     const Text(Brand.chatFree),
+                    if (AppScope.of(context).mythBookmarks.count > 0) ...[
+                      const SizedBox(height: 10),
+                      ActionChip(
+                        avatar: const Icon(Icons.bookmark, size: 16, color: AppColors.secondary),
+                        label: Text(AppScope.of(context).lang.t.bmFillPrompt),
+                        onPressed: canSend
+                            ? () => setState(() {
+                                  _input.text = MythBookmarkStore.buildPrompt(AppScope.of(context).mythBookmarks.items);
+                                })
+                            : null,
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,

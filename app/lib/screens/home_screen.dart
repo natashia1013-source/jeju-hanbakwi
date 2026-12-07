@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
-import '../brand.dart';
 import '../controllers/home_controller.dart';
+import '../i18n.dart';
 import '../models/myth.dart';
-import '../myth_text.dart';
 import '../theme.dart';
 import '../widgets/spot_card.dart';
 import '../widgets/state_views.dart';
@@ -46,84 +45,91 @@ class _HomeScreenState extends State<HomeScreen> {
     final scope = AppScope.of(context);
     return SafeArea(
       child: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) => _controller.loading
-            ? const LoadingView()
-            : _controller.error != null
-            ? ErrorView(message: _controller.error!, onRetry: _controller.load)
-            : RefreshIndicator(
-                onRefresh: _controller.load,
-                child: CenteredBody(
-                  child: ListView(
-                    children: [
-                      DecoratedBox(
-                        decoration: const BoxDecoration(color: AppColors.daySky),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Center(child: Image.asset('assets/myth/badangi.png', width: 168, height: 86)),
-                              const SizedBox(height: 8),
-                              Text(Brand.tagline, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 6),
-                              Text(
-                                Brand.greeting,
-                                style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                              const SizedBox(height: 8),
-                              const Text(Brand.description, style: TextStyle(fontSize: 15, height: 1.5, color: AppColors.ink)),
-                              const SizedBox(height: 16),
-                              SearchPill(
-                                controller: _search,
-                                hint: Brand.searchHint,
-                                onSubmitted: (text) => scope.shell.goExplore(q: text),
-                              ),
-                              const SizedBox(height: 28),
-                              Text(
-                                Brand.regionsTitle,
-                                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                              const SizedBox(height: 12),
-                              _regionChips(scope),
-                              const SizedBox(height: 28),
-                              _mythBanner(scope),
-                              const SizedBox(height: 28),
-                              Text(
-                                Brand.recommendedTitle,
-                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.ink,
+        listenable: Listenable.merge([_controller, scope.lang]),
+        builder: (context, _) {
+          final s = scope.lang.t;
+          return _controller.loading
+              ? const LoadingView()
+              : _controller.error != null
+              ? ErrorView(message: _controller.error!, onRetry: _controller.load)
+              : RefreshIndicator(
+                  onRefresh: _controller.load,
+                  child: CenteredBody(
+                    child: ListView(
+                      children: [
+                        DecoratedBox(
+                          decoration: const BoxDecoration(color: AppColors.daySky),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [LangMenuButton(controller: scope.lang)],
                                 ),
-                              ),
-                              const SizedBox(height: 12),
-                              _spotList(),
-                            ],
+                                Center(child: Image.asset('assets/myth/badangi.png', width: 168, height: 86)),
+                                const SizedBox(height: 8),
+                                Text(s.tagline, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 6),
+                                Text(
+                                  s.greeting,
+                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(s.description, style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.ink)),
+                                const SizedBox(height: 16),
+                                SearchPill(
+                                  controller: _search,
+                                  hint: s.searchHint,
+                                  onSubmitted: (text) => scope.shell.goExplore(q: text),
+                                ),
+                                const SizedBox(height: 28),
+                                Text(
+                                  s.regionsTitle,
+                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 12),
+                                _regionChips(scope, s),
+                                const SizedBox(height: 28),
+                                _mythBanner(scope, s),
+                                const SizedBox(height: 28),
+                                Text(
+                                  s.recommendedTitle,
+                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                _spotList(),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ),
+                );
+        },
       ),
     );
   }
 
   /// 지역 칩을 누르면 탐색 탭으로 가서 그 권역의 설화를 보여 줍니다.
-  Widget _regionChips(AppScope scope) {
+  Widget _regionChips(AppScope scope, AppStrings s) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
         for (final r in mythRegions)
-          ActionChip(label: Text(r), onPressed: () => scope.shell.goExplore(region: r)),
+          ActionChip(label: Text(s.regionLabel(r)), onPressed: () => scope.shell.goExplore(region: r)),
       ],
     );
   }
 
   /// 이 서비스의 주제인 신화 여행으로 들어가는 입구. 신화 화면 첫 장면과 같은 문장·검정 바탕입니다.
-  Widget _mythBanner(AppScope scope) {
+  Widget _mythBanner(AppScope scope, AppStrings s) {
     return Material(
       color: AppColors.midnight,
       borderRadius: BorderRadius.circular(28),
@@ -135,15 +141,15 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(Brand.mythBannerEyebrow,
-                  style: TextStyle(color: AppColors.starWarm, fontWeight: FontWeight.w600, fontSize: 13)),
+              Text(s.mythBannerEyebrow,
+                  style: const TextStyle(color: AppColors.starWarm, fontWeight: FontWeight.w600, fontSize: 13)),
               const SizedBox(height: 10),
               Text(
-                MythText.heroLines.join(' '),
+                s.heroTitleJoined,
                 style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.3, color: Colors.white),
               ),
               const SizedBox(height: 12),
-              Text(MythText.heroBody, style: TextStyle(fontSize: 14, height: 1.5, color: Colors.white.withValues(alpha: 0.75))),
+              Text(s.heroBody, style: TextStyle(fontSize: 14, height: 1.5, color: Colors.white.withValues(alpha: 0.75))),
               const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
@@ -151,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(MythText.heroCta, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700)),
+                    Text(s.heroCta, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700)),
                     const SizedBox(width: 6),
                     const Icon(Icons.arrow_forward, size: 18, color: AppColors.ink),
                   ],

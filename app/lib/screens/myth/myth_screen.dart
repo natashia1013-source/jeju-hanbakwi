@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
 import '../../controllers/myth_controller.dart';
+import '../../i18n.dart';
 import '../../models/myth.dart';
 import '../../myth_logic.dart';
 import '../../myth_text.dart';
@@ -14,6 +15,7 @@ import '../../theme.dart';
 import '../../widgets/myth_image.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/story_card.dart';
+import '../chat_screen.dart';
 
 class MythScreen extends StatefulWidget {
   const MythScreen({super.key, this.onNavigationContrastChanged});
@@ -236,81 +238,221 @@ class _HeroSection extends StatelessWidget {
   }
 }
 
-// ---- (2) 패키지 ----
+// ---- (2) 패키지 (가로 스크롤 신화 코스 카드 + 주인공 배너 + 핸드폰 일정표) ----
 
-class _PackagesSection extends StatelessWidget {
+String _heroAssetForPackage(MythPackage pkg) {
+  final text = '${pkg.myth} ${pkg.title}';
+  if (text.contains('설문대')) return 'assets/myth/god-seolmundae.jpg';
+  if (text.contains('송당') || text.contains('금백주')) return 'assets/myth/god-samseong.jpg';
+  if (text.contains('영등') || text.contains('바다')) return 'assets/myth/god-yeongdeung.jpg';
+  if (text.contains('용') || text.contains('백마')) return 'assets/myth/stories/yongyeon.jpg';
+  return 'assets/myth/stories/sanbangdeok.jpg';
+}
+
+class _PackagesSection extends StatefulWidget {
   const _PackagesSection({required this.packages, required this.onTripCta});
   final List<MythPackage> packages;
   final VoidCallback onTripCta;
 
   @override
+  State<_PackagesSection> createState() => _PackagesSectionState();
+}
+
+class _PackagesSectionState extends State<_PackagesSection> {
+  int _selectedIndex = 0;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      color: AppColors.daySky,
-      padding: _pad,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SectionTitle(MythText.packagesTitle),
-          const SizedBox(height: 24),
-          if (packages.isEmpty)
-            const EmptyView(message: MythText.empty, icon: Icons.auto_stories_outlined)
-          else
-            for (final pkg in packages) ...[
-              _PackageCard(pkg: pkg, onTripCta: onTripCta),
-              const SizedBox(height: 28),
+    final scope = AppScope.of(context);
+    return ListenableBuilder(
+      listenable: scope.lang,
+      builder: (context, _) {
+        final s = scope.lang.t;
+        final packages = widget.packages;
+        final safeIndex = packages.isEmpty ? 0 : _selectedIndex.clamp(0, packages.length - 1);
+        final activePkg = packages.isNotEmpty ? packages[safeIndex] : null;
+        return Container(
+          width: double.infinity,
+          color: AppColors.daySky,
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(child: _SectionTitle(MythText.packagesTitle)),
+                        LangMenuButton(controller: scope.lang),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      s.mythCourseHint,
+                      style: const TextStyle(fontSize: 13, color: AppColors.ink, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (packages.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: EmptyView(message: MythText.empty, icon: Icons.auto_stories_outlined),
+                )
+              else ...[
+                // 줄바꿈 없는 가로 스크롤 추천 신화 코스 카드 + 주인공 일러스트 배너
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < packages.length; i++) ...[
+                        SizedBox(
+                          width: 256,
+                          child: _CourseRailCard(
+                            pkg: packages[i],
+                            selected: i == safeIndex,
+                            onSelect: () => setState(() => _selectedIndex = i),
+                          ),
+                        ),
+                        if (i < packages.length - 1) const SizedBox(width: 12),
+                      ],
+                    ],
+                  ),
+                ),
+                if (activePkg != null) ...[
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.mythCourseArc,
+                          style: const TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${activePkg.myth} · ${activePkg.title}',
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+                        ),
+                        const SizedBox(height: 10),
+                        _ItineraryPhone(pkg: activePkg, onTripCta: widget.onTripCta),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => ChatScreen.open(
+                              context,
+                              initialPrompt: '「${activePkg.title}」(${activePkg.myth}) 신화 코스를 따라 걷는 나만의 여행 일정을 자세히 추천해 줘.',
+                            ),
+                            icon: const Icon(Icons.auto_awesome, size: 16),
+                            label: Text(s.mythCourseGuideCta),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ],
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
-class _PackageCard extends StatelessWidget {
-  const _PackageCard({required this.pkg, required this.onTripCta});
+class _CourseRailCard extends StatelessWidget {
+  const _CourseRailCard({required this.pkg, required this.selected, required this.onSelect});
   final MythPackage pkg;
-  final VoidCallback onTripCta;
+  final bool selected;
+  final VoidCallback onSelect;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('${pkg.myth} · 신화 여행', style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
-        const SizedBox(height: 4),
-        Text(pkg.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink)),
-        const SizedBox(height: 8),
-        Text(pkg.summary, style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.ink)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              '${MythText.period(pkg.nights)} · ${MythText.stops(pkg.stopCount)}'
-              '${pkg.season != null ? ' · ${pkg.season}' : ''}',
-              style: const TextStyle(color: AppColors.muted, fontSize: 13),
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onSelect,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(
+              color: selected ? AppColors.ink : AppColors.line,
+              width: selected ? 2 : 1,
             ),
-          ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 108,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    MythPhoto.asset(_heroAssetForPackage(pkg), label: pkg.myth),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [AppColors.ink.withValues(alpha: 0.78), Colors.transparent],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 10,
+                      bottom: 8,
+                      right: 10,
+                      child: Text(
+                        '${pkg.myth} · ${MythText.period(pkg.nights)} · ${MythText.stops(pkg.stopCount)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pkg.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      pkg.summary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, height: 1.45, color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      MythText.price(pkg.price),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.secondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(MythText.price(pkg.price),
-                style: const TextStyle(color: AppColors.primary, fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(width: 8),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 2),
-              child: Text(MythText.priceNote, style: TextStyle(color: AppColors.muted, fontSize: 12)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _ItineraryPhone(pkg: pkg, onTripCta: onTripCta),
-      ],
+      ),
     );
   }
 }

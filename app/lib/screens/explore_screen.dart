@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../controllers/explore_controller.dart';
+import '../i18n.dart';
 import '../models/myth.dart';
 import '../myth_logic.dart';
 import '../myth_text.dart';
@@ -58,23 +59,27 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
     return SafeArea(
       child: CenteredBody(
         child: ListenableBuilder(
-          listenable: _controller,
-          builder: (context, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _header(),
-              Expanded(child: _body()),
-            ],
-          ),
+          listenable: Listenable.merge([_controller, scope.lang]),
+          builder: (context, _) {
+            final s = scope.lang.t;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _header(scope, s),
+                Expanded(child: _body(s)),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _header() {
+  Widget _header(AppScope scope, AppStrings s) {
     final c = _controller;
     return Container(
       color: AppColors.daySky,
@@ -82,12 +87,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(MythText.exploreTitle,
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(s.exploreTitle,
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.ink)),
+              ),
+              LangMenuButton(controller: scope.lang),
+            ],
+          ),
           const SizedBox(height: 8),
-          const Text(MythText.exploreBody, style: TextStyle(fontSize: 15, height: 1.5, color: AppColors.ink)),
+          Text(s.exploreBody, style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.ink)),
           const SizedBox(height: 16),
-          SearchPill(controller: _search, hint: MythText.exploreSearchHint, onSubmitted: c.search),
+          SearchPill(controller: _search, hint: s.exploreSearchHint, onSubmitted: c.search),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -95,7 +107,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             children: [
               for (final r in mythRegions)
                 ChoiceChip(
-                  label: Text(r),
+                  label: Text(s.regionLabel(r)),
                   selected: c.region == r,
                   // 같은 지역을 다시 누르면 선택을 풀어 전체를 봅니다.
                   onSelected: (on) => c.setRegion(on ? r : null),
@@ -107,7 +119,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget _body() {
+  Widget _body(AppStrings s) {
     final c = _controller;
     if (c.loading) return const LoadingView(message: MythText.exploreLoading);
     if (c.error != null) return ErrorView(message: c.error!, onRetry: c.load);
@@ -123,7 +135,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         if (i == 0) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text(MythText.storyCount(c.total), style: const TextStyle(color: AppColors.muted)),
+            child: Text(s.storyCount(c.total), style: const TextStyle(color: AppColors.muted)),
           );
         }
         if (i == stories.length + 1) {

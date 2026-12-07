@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
-import '../brand.dart';
+import '../i18n.dart';
 import '../theme.dart';
 import 'explore_screen.dart';
 import 'home_screen.dart';
@@ -23,21 +23,25 @@ class _HomeShellState extends State<HomeShell> {
 
   void _updateMythContrast(bool dark) => setState(() => _darkMyth = dark);
 
-  static const _tabs = [
-    (icon: Icons.home_outlined, selected: Icons.home, label: '홈'),
-    (icon: Icons.explore_outlined, selected: Icons.explore, label: '탐색'),
-    (icon: Icons.auto_stories_outlined, selected: Icons.auto_stories, label: '신화'),
-    (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome, label: 'AI 플래너'),
-    (icon: Icons.business_outlined, selected: Icons.business, label: '기업 주제'),
-    (icon: Icons.luggage_outlined, selected: Icons.luggage, label: '내 여행'),
+  static const _tabIcons = [
+    (icon: Icons.home_outlined, selected: Icons.home),
+    (icon: Icons.explore_outlined, selected: Icons.explore),
+    (icon: Icons.auto_stories_outlined, selected: Icons.auto_stories),
+    (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome),
+    (icon: Icons.business_outlined, selected: Icons.business),
+    (icon: Icons.luggage_outlined, selected: Icons.luggage),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final shell = AppScope.of(context).shell;
+    final scope = AppScope.of(context);
+    final shell = scope.shell;
+    final lang = scope.lang;
     return ListenableBuilder(
-      listenable: shell,
+      listenable: Listenable.merge([shell, lang]),
       builder: (context, _) {
+        final s = lang.t;
+        final labels = s.tabLabels;
         // IndexedStack: 탭을 바꿔도 각 화면이 상태(검색 결과, 입력 중인 글)를 유지합니다.
         final body = IndexedStack(
           index: shell.tab,
@@ -59,14 +63,28 @@ class _HomeShellState extends State<HomeShell> {
                   selectedIndex: shell.tab,
                   onDestinationSelected: shell.goTab,
                   labelType: NavigationRailLabelType.all,
-                  backgroundColor: AppColors.surface,
-                  leading: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text(Brand.name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
+                  backgroundColor: AppColors.islandSky,
+                  leading: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                    child: Column(
+                      children: [
+                        Text(
+                          s.brandName,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
+                        ),
+                        const SizedBox(height: 8),
+                        LangMenuButton(controller: lang),
+                      ],
+                    ),
                   ),
                   destinations: [
-                    for (final t in _tabs)
-                      NavigationRailDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: Text(t.label)),
+                    for (var i = 0; i < _tabIcons.length; i++)
+                      NavigationRailDestination(
+                        icon: Icon(_tabIcons[i].icon),
+                        selectedIcon: Icon(_tabIcons[i].selected),
+                        label: Text(labels[i]),
+                      ),
                   ],
                 ),
                 const VerticalDivider(width: 1, color: AppColors.line),
@@ -84,8 +102,12 @@ class _HomeShellState extends State<HomeShell> {
               selectedIndex: shell.tab,
               onDestinationSelected: shell.goTab,
               destinations: [
-                for (final t in _tabs)
-                  NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: t.label),
+                for (var i = 0; i < _tabIcons.length; i++)
+                  NavigationDestination(
+                    icon: Icon(_tabIcons[i].icon),
+                    selectedIcon: Icon(_tabIcons[i].selected),
+                    label: labels[i],
+                  ),
               ],
             ),
           ),
