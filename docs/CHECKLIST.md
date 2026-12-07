@@ -543,3 +543,14 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | `README.md` | ✅ 서비스 이름·한 줄 소개, 목차 1~7번(소개·화면·주소·구조 그림·내가 바꾼 것·배운 점·출처) 정리, 상대 경로 링크 확인 |
 | 배포 주소 응답 | ✅ 웹(`/myth` 200), 앱(200), 서버(`/health` ok · `/docs` 200) 확인 |
 | GitHub 공개·기본 브랜치 | ✅ Public 저장소, `my-jeju` 푸시 및 기본 브랜치 전환 확인 |
+
+## README · 로컬 실행 스크립트 · 개인정보 동의 · 앱 스토어 배포 준비 (2026-12-04)
+
+| 무엇 | 결과 |
+|---|---|
+| README · 제출물 · QR | ✅ `README.md`, `portfolio/README.md`, 포트폴리오 PPT·기능 소개 영상 배치, `portfolio/qr_web.png` 생성 및 디코드 검증(`https://jeju-hanbakwi-dusky.vercel.app`) |
+| 로컬 설치 · 시작/종료 스크립트 | ✅ `api/.venv`(Python 3.13)·`web/node_modules`·`app` 의존성 설치, `.\start-local.ps1` 기동(`/health`·`/home`·`/myth`·`/privacy`·`/guide` 200) 및 `.\stop-local.ps1` 포트 8000·3000 종료 확인 |
+| 개인정보 처리방침 · 수집·이용 동의 | ✅ `docs/privacy.md`, 웹 `/privacy` 및 `/guide` 로그인 전 필수 동의 체크(Vitest 4건 추가, 총 88건 통과), 앱 로그인 전 동의 다이얼로그·전문 화면(Flutter 테스트 2건 추가, 총 185건 통과) |
+| 앱 스토어 배포 준비 · 튜토리얼 | ✅ `docs/store-deploy.md` 작성, Android 앱 표시 이름(`제주섬 설화 이야기`)·`key.properties` 릴리스 서명 연동·`.gitignore` 키 보호 반영 |
+| 자동 검사 | ✅ 서버 `pytest` 23건, 웹 `lint`·`tsc`·`vitest` 88건·`next build`, 앱 `flutter analyze` 0건·`flutter test` 185건 통과 |
+| 미확인 항목 | ⏳ 실제 Google Play Console / App Store Connect 등록·업로드(개발자 계정 결제·macOS Xcode 환경 필요), 실제 Android/iOS 실기기 빌드 확인 |

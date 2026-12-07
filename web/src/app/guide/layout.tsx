@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,6 +9,11 @@ import { Loading } from "@/components/States";
 import { btnOutline, btnPrimary, card, inputClass } from "@/components/ui";
 import { useChat } from "@/hooks/useChat";
 import { CHAT } from "@/lib/brand";
+import {
+  PRIVACY_CONSENT_SUMMARY,
+  canProceedWithConsent,
+  saveConsentRecord,
+} from "@/lib/privacy";
 
 function Conversation({ token }: { token: string }) {
   const { turns, pending, error, needsKey, send } = useChat(token);
@@ -71,6 +77,8 @@ function Conversation({ token }: { token: string }) {
 function Guide() {
   const { loading, token, configured, signInWithGoogle, userId } = useAuth();
   const [loginError, setLoginError] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const canLogin = canProceedWithConsent(agreed);
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <header className="space-y-2">
@@ -78,12 +86,51 @@ function Guide() {
         <p className="text-muted">{CHAT.description}</p>
       </header>
       {loading ? <Loading text={CHAT.loginLoading} /> : token ? <Conversation key={userId} token={token} /> : (
-        <div className={`${card} space-y-3 p-5`}>
+        <div className={`${card} space-y-4 p-5`}>
           <p>{configured ? CHAT.loginHint : CHAT.loginUnavailable}</p>
-          {configured && <button className={btnPrimary} onClick={() => {
-            setLoginError(false);
-            void signInWithGoogle("/guide").catch(() => setLoginError(true));
-          }}>{CHAT.login}</button>}
+          {configured && (
+            <>
+              <div className="space-y-2 rounded-card border border-line bg-sand/40 p-4 text-sm">
+                <p className="font-bold">{PRIVACY_CONSENT_SUMMARY.title}</p>
+                <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
+                  <li>수집 항목: {PRIVACY_CONSENT_SUMMARY.items}</li>
+                  <li>이용 목적: {PRIVACY_CONSENT_SUMMARY.purpose}</li>
+                  <li>보유 기간: {PRIVACY_CONSENT_SUMMARY.retention}</li>
+                </ul>
+                <p className="text-xs text-muted">{PRIVACY_CONSENT_SUMMARY.refusal}</p>
+                <div className="pt-1">
+                  <Link href="/privacy" className="text-xs font-semibold text-primary underline">
+                    {PRIVACY_CONSENT_SUMMARY.policyLinkLabel}
+                  </Link>
+                </div>
+              </div>
+              <label className="flex cursor-pointer items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 accent-primary"
+                  checked={agreed}
+                  onChange={(event) => setAgreed(event.target.checked)}
+                />
+                <span>{PRIVACY_CONSENT_SUMMARY.checkboxLabel}</span>
+              </label>
+              {!canLogin && (
+                <p className="text-xs text-muted">{PRIVACY_CONSENT_SUMMARY.requiredHint}</p>
+              )}
+              <button
+                type="button"
+                className={`${btnPrimary} disabled:cursor-not-allowed disabled:opacity-50`}
+                disabled={!canLogin}
+                onClick={() => {
+                  if (!canProceedWithConsent(agreed)) return;
+                  setLoginError(false);
+                  saveConsentRecord();
+                  void signInWithGoogle("/guide").catch(() => setLoginError(true));
+                }}
+              >
+                {CHAT.login}
+              </button>
+            </>
+          )}
           {loginError && <p role="alert">{CHAT.loginUnavailable}</p>}
         </div>
       )}

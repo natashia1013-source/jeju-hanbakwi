@@ -110,6 +110,11 @@ export function MythClosing({ packages, gods }: { packages: MythPackage[]; gods:
                   {m.seasonLabel}
                 </a>
               </li>
+              <li>
+                <Link href="/privacy" className="font-semibold text-white/75 hover:text-white">
+                  개인정보 처리방침
+                </Link>
+              </li>
             </ul>
           </nav>
           <p className="text-xs text-white/40 md:col-span-3">{m.notice}</p>

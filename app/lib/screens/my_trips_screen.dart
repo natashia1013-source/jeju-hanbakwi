@@ -4,6 +4,7 @@ import '../app_scope.dart';
 import '../brand.dart';
 import '../theme.dart';
 import '../widgets/login_prompt.dart';
+import '../widgets/privacy_consent_dialog.dart';
 import '../widgets/state_views.dart';
 import 'my_trips/favorites_tab.dart';
 import 'my_trips/trips_tab.dart';
@@ -55,6 +56,7 @@ class _LoggedOutView extends StatelessWidget {
             if (auth.configured)
               FilledButton.icon(
                 onPressed: () async {
+                  if (!await confirmPrivacyConsent(context)) return;
                   try {
                     await auth.signInWithGoogle();
                   } catch (_) {

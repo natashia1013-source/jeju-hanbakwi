@@ -28,6 +28,11 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link href="/privacy" className="font-semibold text-white/75 hover:text-white">
+                개인정보 처리방침
+              </Link>
+            </li>
           </ul>
         </nav>
         <p className="text-xs text-white/40 md:col-span-2">{t.footer.notice}</p>

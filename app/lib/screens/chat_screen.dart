@@ -7,6 +7,7 @@ import '../brand.dart';
 import '../controllers/chat_controller.dart';
 import '../models/chat.dart';
 import '../widgets/login_prompt.dart';
+import '../widgets/privacy_consent_dialog.dart';
 import '../widgets/state_views.dart';
 import 'settings_screen.dart';
 import 'spot_detail_screen.dart';
@@ -50,6 +51,7 @@ class ChatScreen extends StatelessWidget {
                   if (scope.auth.configured)
                     FilledButton(
                       onPressed: () async {
+                        if (!await confirmPrivacyConsent(context)) return;
                         try {
                           await scope.auth.signInWithGoogle();
                         } catch (_) {

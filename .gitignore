@@ -21,3 +21,6 @@ Thumbs.db
 
 # Vercel CLI 가 만드는 연결 정보 (내 PC 전용)
 .vercel/
+
+# 로컬 실행 스크립트 로그 · PID
+.local-run/
