@@ -68,6 +68,8 @@
 | POST | `/admin/myth/stories` | 관리자 | 새 설화 등록 |
 | PUT | `/admin/myth/stories/{id}` | 관리자 | 설화 내용 수정 |
 | PATCH | `/admin/myth/stories/{id}/visibility` | 관리자 | 설화 숨김 또는 복원 |
+| POST | `/admin/myth-ai/preview` | 관리자 | Gemini 설화 변경안 작성 |
+| POST | `/admin/myth-ai/apply` | 관리자 | 확인한 변경안을 한 번에 저장 |
 | GET | `/myth/packages` | - | 신화 여행 패키지 (예시 상품) |
 | GET | `/myth/gods` | - | 제주를 지키는 신들 |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
@@ -175,6 +177,10 @@
 ```
 
 #### 관리자 설화 API
+
+- AI 미리보기는 `{"instruction":"…"}`을 받아 `{summary, changes, ticket}`을 반환합니다. 미리보기에서 DB를 변경하지 않습니다. 적용에는 그대로 받은 `changes`와 `ticket`이 필요하며, 동일 관리자만 15분 안에 적용할 수 있습니다. 충돌은 409를 반환합니다.
+- 새 설화는 검토할 수 있도록 숨김 상태로 등록됩니다. 중복 정리는 유지할 설화에 키워드와 출처를 합치고 중복 항목을 숨깁니다. 제목·종류별 정렬은 기존 표시 순서를 갱신합니다.
+- 운영에서는 `007_myth_ai_apply.sql`을 적용하고 FastAPI의 Vercel 환경변수 `GEMINI_API_KEY`를 설정합니다. 기본 모델 ID는 `gemini-2.5-flash`입니다. Google은 이 ID의 요청을 `gemini-3.5-flash-lite`로 연결합니다. `GEMINI_MYTH_AI_MODEL`로 모델을 지정할 수 있습니다. Flutter의 공개 API 계약은 같습니다.
 
 - 모든 요청에 구글 로그인 액세스 토큰을 `Authorization: Bearer <token>`으로 보냅니다. 서버의 `MYTH_ADMIN_USER_IDS`에 등록한 Supabase 사용자 UUID만 허용합니다. 로그인 오류는 401, 권한 부족은 403입니다.
 - 운영 설정은 Supabase의 Authentication → Users에서 관리자 UUID를 찾아 서버 환경변수에 쉼표로 구분해 넣고, 로그인 리디렉션 허용 주소에 웹의 `/admin/myth`를 추가합니다.

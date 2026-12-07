@@ -113,6 +113,14 @@ class SupabaseRepo:
         result = self.db.table("myth_stories").update(values).eq("id", story_id).execute()
         return result.data[0] if result.data else None
 
+    def apply_myth_story_changes(self, changes: list[dict]) -> int:
+        try:
+            return self.db.rpc("apply_myth_story_changes", {"p_changes": changes}).execute().data
+        except APIError as error:
+            if error.code in {"P0001", "23505"}:
+                raise MythStoryAlreadyExists from error
+            raise
+
     def list_myth_packages(self):
         return self.db.table("myth_packages").select("*").order("sort_order").execute().data
 

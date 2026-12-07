@@ -25,6 +25,7 @@ class Settings:
 
     gemini_api_key = _env("GEMINI_API_KEY")
     gemini_chat_model = _env("GEMINI_CHAT_MODEL", "gemini-3.1-flash-lite")
+    gemini_myth_ai_model = _env("GEMINI_MYTH_AI_MODEL", "gemini-2.5-flash")
     chat_key_pattern = re.compile(r"[A-Za-z0-9_.-]{20,200}")
     myth_admin_user_ids = {user_id.strip().lower() for user_id in _env("MYTH_ADMIN_USER_IDS").split(",") if user_id.strip()}
 

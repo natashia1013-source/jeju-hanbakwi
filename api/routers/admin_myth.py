@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 
 from auth import get_myth_admin
+from myth_ai_schemas import MythAiApply, MythAiInstruction, MythAiPreview
 from repo import get_repo
 from schemas import (
     AdminMythStory,
@@ -11,10 +12,22 @@ from schemas import (
     MythStoryEdit,
     MythStoryVisibility,
     MythVisibility,
+    User,
 )
-from services import myth
+from services import myth, myth_ai
 
 router = APIRouter(prefix="/admin/myth/stories", tags=["설화 관리자"], dependencies=[Depends(get_myth_admin)])
+ai_router = APIRouter(prefix="/admin/myth-ai", tags=["설화 관리자"])
+
+
+@ai_router.post("/preview", response_model=MythAiPreview)
+def preview_ai(body: MythAiInstruction, admin: User = Depends(get_myth_admin), repo=Depends(get_repo)):
+    return myth_ai.preview(repo, admin.id, body.instruction, myth_ai.ask_gemini)
+
+
+@ai_router.post("/apply", response_model=dict[str, int])
+def apply_ai(body: MythAiApply, admin: User = Depends(get_myth_admin), repo=Depends(get_repo)):
+    return myth_ai.apply(repo, admin.id, body)
 
 
 @router.get("", response_model=AdminMythStoryList)

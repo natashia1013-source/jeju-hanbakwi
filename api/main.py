@@ -39,3 +39,4 @@ app.include_router(spots.router)    # /meta, /spots
 app.include_router(chat.router)     # /agent/chat
 app.include_router(myth.router)     # /myth/... (내 주제: 제주 신화 여행)
 app.include_router(admin_myth.router)
+app.include_router(admin_myth.ai_router)

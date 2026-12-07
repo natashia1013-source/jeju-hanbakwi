@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { MythStoryForm } from "@/components/admin/MythStoryForm";
+import { MythAiPanel } from "@/components/admin/MythAiPanel";
 import { useAdminMythStories } from "@/hooks/useAdminMythStories";
 import { useAuth } from "@/hooks/useAuth";
 import type { AdminMythStory, MythAdminFilters } from "@/lib/api";
@@ -37,6 +38,7 @@ function StoryManager({ token }: { token: string }) {
 
   return (
     <div className="space-y-5">
+      <MythAiPanel token={token} onApplied={admin.reload} disabled={pending || !!editor || !!confirm} />
       <form onSubmit={search}>
         <fieldset disabled={pending || editor !== null || confirm !== null} className="flex flex-wrap items-end gap-3">
           <label className="grid min-w-0 grow gap-1">검색어

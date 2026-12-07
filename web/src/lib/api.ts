@@ -114,6 +114,31 @@ export function setAdminMythStoryHidden(token: string, id: string, hidden: boole
   return writeAdminMythStory(`${adminMythPath}/${encodeURIComponent(id)}/visibility`, "PATCH", token, { hidden });
 }
 
+type MythAiValue = string | number | boolean | null | string[] | MythSource[];
+export type MythAiChange = {
+  id: string;
+  before: Record<string, MythAiValue> | null;
+  after: Record<string, MythAiValue>;
+  keep_id: string | null;
+};
+export type MythAiPreview = { summary: string; changes: MythAiChange[]; ticket: string | null };
+
+function postMythAi<T>(path: string, token: string, data: object) {
+  return getJson<T>(`/admin/myth-ai/${path}`, undefined, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+export function previewMythAi(token: string, instruction: string) {
+  return postMythAi<MythAiPreview>("preview", token, { instruction });
+}
+
+export function applyMythAi(token: string, preview: MythAiPreview) {
+  return postMythAi<{ applied: number }>("apply", token, { changes: preview.changes, ticket: preview.ticket });
+}
+
 // ---------- 서버 모양 → 화면 모양 ----------
 
 export function toMythStory(raw: ApiMythStory): MythStory {
