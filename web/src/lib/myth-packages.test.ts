@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   STARTER_TEMPLATES,
   autoFillDaysByRegion,
+  createCustomPackageFromChatReply,
   createPlanFromTemplate,
   formatItineraryText,
   resizePackageDays,
@@ -93,5 +94,26 @@ describe("신화 이야기 코스 빌더", () => {
     expect(text).toContain(plan.title);
     expect(text).toContain("이야기 흐름");
     expect(text).toContain("1일차");
+  });
+
+  it("AI 가이드 응답을 마이페이지 저장용 신화 코스로 변환한다", () => {
+    const plan = createCustomPackageFromChatReply("삼성혈과 삼사석 코스 추천해 줘", {
+      answer: "제주시 탐라 개국 설화를 따라 삼성혈에서 삼사석으로 이어지는 코스입니다.",
+      cards: [],
+      itinerary: [
+        {
+          day: 1,
+          spots: [
+            { kind: "myth", id: "samseonghyeol", title: "삼성혈 · 땅에서 솟은 세 신인", summary: "삼신인 이야기", url: "/explore?q=삼성혈" },
+            { kind: "myth", id: "samsaseok", title: "삼사석 · 도읍을 정한 화살", summary: "화살 바위", url: "/explore?q=삼사석" },
+          ],
+        },
+      ],
+    });
+    expect(plan.theme).toBe("AI 가이드 추천");
+    expect(plan.title).toContain("삼성혈");
+    expect(plan.nights).toBe(0);
+    expect(plan.days).toHaveLength(1);
+    expect(plan.days[0].stops).toHaveLength(2);
   });
 });

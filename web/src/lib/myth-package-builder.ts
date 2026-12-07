@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import type { ChatReply } from "./chat";
 import { ALL_STAGE_LIST, getStageMeta } from "./myth-game/registry";
 import type { MythRegion } from "./myth-game/types";
 import { godImage } from "./myth-images";
@@ -438,6 +439,69 @@ function subscribe(callback: () => void) {
     if (typeof window !== "undefined") {
       window.removeEventListener("storage", onStorage);
     }
+  };
+}
+
+export function createCustomPackageFromChatReply(question: string, reply: ChatReply): CustomMythPackage {
+  const sourceDays =
+    reply.itinerary.length > 0
+      ? reply.itinerary
+      : reply.cards.length > 0
+        ? [{ day: 1, spots: reply.cards }]
+        : [];
+
+  const firstPlaceTitle =
+    sourceDays[0]?.spots[0]?.title ??
+    reply.cards[0]?.title ??
+    question.trim().slice(0, 24);
+  const hero = resolveCourseHero(firstPlaceTitle);
+
+  const days: BuilderDay[] = sourceDays.map((chatDay, dayIdx) => {
+    const stops: BuilderStop[] = chatDay.spots.map((spot, stopIdx) => {
+      const matchedMeta = ALL_STAGE_LIST.find(
+        (m) => spot.title.includes(m.placeName) || m.placeName.includes(spot.title),
+      );
+      return {
+        id: `ai-${chatDay.day}-${stopIdx}-${spot.id}`,
+        placeId: matchedMeta?.placeId,
+        place: spot.title,
+        region: matchedMeta?.region ?? "제주",
+        time: TIME_SLOTS[stopIdx % TIME_SLOTS.length],
+        chapter: inferChapter(dayIdx, sourceDays.length, stopIdx, chatDay.spots.length),
+        story: spot.summary || matchedMeta?.storyContext || "AI 가이드가 추천한 제주 설화 여행 장소입니다.",
+        viewpoint: matchedMeta?.endingLines[0] ?? "현장에서 설화 이야기를 떠올리며 걸어 보세요.",
+        imageSrc: matchedMeta ? getStoryImageForPlace(matchedMeta.placeId) : undefined,
+      };
+    });
+    const spotSummary = stops
+      .map((s) => s.place.split(" · ")[0])
+      .slice(0, 3)
+      .join(" → ");
+    return {
+      day: chatDay.day,
+      title: spotSummary || `${chatDay.day}일차 AI 추천 코스`,
+      stops,
+    };
+  });
+
+  const leadNames = days
+    .flatMap((d) => d.stops.map((s) => s.place.split(" · ")[0]))
+    .slice(0, 2)
+    .join(" · ");
+  const cleanTitle = leadNames
+    ? `AI 추천 · ${leadNames} 코스`
+    : `AI 추천 · ${question.trim().slice(0, 24) || "제주 신화 코스"}`;
+
+  return {
+    id: `ai-plan-${Date.now()}`,
+    title: cleanTitle,
+    theme: "AI 가이드 추천",
+    heroName: hero.heroName,
+    heroImage: hero.heroImage,
+    storyArc: reply.answer.trim().slice(0, 220),
+    nights: Math.max(0, days.length - 1),
+    companion: "가족·아이와",
+    days,
   };
 }
 

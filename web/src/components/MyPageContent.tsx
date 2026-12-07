@@ -385,27 +385,71 @@ export function MyPageContent() {
                 {mp.savedCoursesEmpty}
               </p>
             ) : (
-              <ul className="space-y-2.5">
+              <ul className="space-y-3">
                 {savedCourses.map((course) => (
                   <li
                     key={course.id}
-                    className="flex items-center justify-between gap-3 rounded-card border border-line bg-island-sky/20 p-3.5"
+                    className="space-y-2.5 rounded-card border border-line bg-island-sky/20 p-3.5"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate font-bold text-ink">{course.title}</p>
-                      <p className="text-xs text-muted">
-                        {m.period(course.nights)} · {translateValue(ui.companions, course.companion)} ·{" "}
-                        {ui.spots(course.days.reduce((s, d) => s + d.stops.length, 0))}
-                      </p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {course.theme === "AI 가이드 추천" && (
+                            <span className="inline-flex items-center gap-1 rounded-pill bg-secondary/15 px-2 py-0.5 text-[10px] font-bold text-secondary">
+                              <Wand2 size={10} aria-hidden="true" />
+                              {mp.aiCourseBadge}
+                            </span>
+                          )}
+                          <p className="truncate font-bold text-ink">{course.title}</p>
+                        </div>
+                        <p className="text-xs text-muted">
+                          {m.period(course.nights)} · {translateValue(ui.companions, course.companion)} ·{" "}
+                          {ui.spots(course.days.reduce((s, d) => s + d.stops.length, 0))}
+                          {course.savedAt ? ` · ${course.savedAt}` : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`${course.title} ${ui.bookmarkRemove}`}
+                        onClick={() => removePlan(course.id)}
+                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-ink"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      aria-label={`${course.title} ${ui.bookmarkRemove}`}
-                      onClick={() => removePlan(course.id)}
-                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-ink"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+
+                    {course.days.some((d) => d.stops.length > 0) && (
+                      <details className="rounded-2xl bg-surface/85 px-3 py-2 text-xs">
+                        <summary className="cursor-pointer font-semibold text-secondary">
+                          {mp.courseDetailsOpen}
+                        </summary>
+                        <div className="mt-2.5 space-y-2.5 border-t border-line pt-2.5">
+                          {course.storyArc && (
+                            <p className="leading-relaxed text-muted">{course.storyArc}</p>
+                          )}
+                          <ol className="space-y-2">
+                            {course.days.map((d) => (
+                              <li key={d.day} className="space-y-1">
+                                <p className="font-bold text-ink">
+                                  {m.day(d.day)}{" "}
+                                  <span className="font-medium text-muted">· {d.title}</span>
+                                </p>
+                                <ul className="space-y-1 border-l-2 border-line pl-2.5">
+                                  {d.stops.map((stop) => (
+                                    <li key={stop.id} className="text-ink/85">
+                                      <span className="font-semibold">{stop.place}</span>
+                                      {stop.story && (
+                                        <span className="block text-[11px] text-muted">{stop.story}</span>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      </details>
+                    )}
                   </li>
                 ))}
               </ul>

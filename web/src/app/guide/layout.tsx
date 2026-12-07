@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Bookmark, Wand2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, Wand2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ChatCards, ChatItinerary } from "@/components/ChatResults";
 import { Loading } from "@/components/States";
@@ -18,6 +18,10 @@ import {
   groupBookmarksByTheme,
   useMythBookmarks,
 } from "@/lib/myth-bookmarks";
+import {
+  createCustomPackageFromChatReply,
+  useSavedMythPackages,
+} from "@/lib/myth-package-builder";
 import {
   canProceedWithConsent,
   saveConsentRecord,
@@ -175,6 +179,8 @@ function Conversation({ token }: { token: string }) {
   const g = useLang().t.ui.guide;
   const { turns, pending, error, needsKey, send } = useChat(token);
   const { bookmarks } = useMythBookmarks();
+  const { savePlan } = useSavedMythPackages();
+  const [savedTurns, setSavedTurns] = useState<Record<number, boolean>>({});
   const searchParams = useSearchParams();
   const fromBookmarks = searchParams.get("from") === "bookmarks";
   const initialDraft = useMemo(() => {
@@ -219,6 +225,31 @@ function Conversation({ token }: { token: string }) {
               <ChatCards cards={reply.cards} />
               {!!reply.itinerary.length && <section><h2 className="mb-2 font-bold">{g.freePlan}</h2>
                 <ChatItinerary days={reply.itinerary} /></section>}
+              {(reply.itinerary.length > 0 || reply.cards.length > 0) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                  <button
+                    type="button"
+                    disabled={!!savedTurns[index]}
+                    onClick={() => {
+                      savePlan(createCustomPackageFromChatReply(question, reply));
+                      setSavedTurns((prev) => ({ ...prev, [index]: true }));
+                    }}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-pill px-4 text-xs font-bold transition ${
+                      savedTurns[index]
+                        ? "bg-secondary/15 text-secondary"
+                        : "bg-primary text-white hover:bg-primary-dark"
+                    }`}
+                  >
+                    <BookmarkCheck size={14} aria-hidden="true" />
+                    {savedTurns[index] ? g.savedAiCourse : g.saveAiCourse}
+                  </button>
+                  {savedTurns[index] && (
+                    <Link href="/mypage" className="text-xs font-bold text-secondary hover:underline">
+                      {g.viewSavedInMypage}
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ))}

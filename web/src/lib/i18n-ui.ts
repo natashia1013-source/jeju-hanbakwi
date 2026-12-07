@@ -164,6 +164,8 @@ export type UiCopy = {
     loggedInAs: (name: string) => string;
     logoutBtn: string;
     loginGuideLink: string;
+    aiCourseBadge: string;
+    courseDetailsOpen: string;
   };
   guide: {
     name: string;
@@ -194,6 +196,9 @@ export type UiCopy = {
     bmFillPrompt: string;
     bmCopyPrompt: string;
     bmCopiedPrompt: string;
+    saveAiCourse: string;
+    savedAiCourse: string;
+    viewSavedInMypage: string;
     consentTitle: string;
     consentItemsLabel: string;
     consentItems: string;
@@ -371,6 +376,8 @@ const ko: UiCopy = {
     loggedInAs: (name) => `${name}님으로 로그인됨`,
     logoutBtn: "로그아웃",
     loginGuideLink: "AI 가이드로 이동 →",
+    aiCourseBadge: "AI 추천",
+    courseDetailsOpen: "일정 펼쳐 보기",
   },
   guide: {
     name: CHAT.name,
@@ -401,6 +408,9 @@ const ko: UiCopy = {
     bmFillPrompt: "이 찜한 설화로 질문 채우기",
     bmCopyPrompt: "추천 질문 복사",
     bmCopiedPrompt: "질문 복사됨 (로그인 후 붙여넣기)",
+    saveAiCourse: "마이페이지에 코스 저장",
+    savedAiCourse: "마이페이지에 저장됨",
+    viewSavedInMypage: "마이페이지에서 보기 →",
     consentTitle: PRIVACY_CONSENT_SUMMARY.title,
     consentItemsLabel: "수집 항목",
     consentItems: PRIVACY_CONSENT_SUMMARY.items,
@@ -584,6 +594,8 @@ const en: UiCopy = {
     loggedInAs: (name) => `Signed in as ${name}`,
     logoutBtn: "Sign out",
     loginGuideLink: "Open AI Guide →",
+    aiCourseBadge: "AI Pick",
+    courseDetailsOpen: "View itinerary",
   },
   guide: {
     name: "Jeju Myth AI Guide",
@@ -618,6 +630,9 @@ const en: UiCopy = {
     bmFillPrompt: "Fill prompt with these tales",
     bmCopyPrompt: "Copy prompt",
     bmCopiedPrompt: "Copied (paste after sign-in)",
+    saveAiCourse: "Save course to My Page",
+    savedAiCourse: "Saved to My Page",
+    viewSavedInMypage: "View in My Page →",
     consentTitle: "Notice on Personal Information Collection & Use",
     consentItemsLabel: "Items",
     consentItems: "Google account ID (UID), email address, profile name",
@@ -799,6 +814,8 @@ const ja: UiCopy = {
     loggedInAs: (name) => `${name} でログイン中`,
     logoutBtn: "ログアウト",
     loginGuideLink: "AIガイドへ →",
+    aiCourseBadge: "AI提案",
+    courseDetailsOpen: "日程を開く",
   },
   guide: {
     name: "済州神話AIガイド",
@@ -829,6 +846,9 @@ const ja: UiCopy = {
     bmFillPrompt: "この説話で質問を入力",
     bmCopyPrompt: "質問をコピー",
     bmCopiedPrompt: "コピー済み（ログイン後に貼り付け）",
+    saveAiCourse: "マイページにコース保存",
+    savedAiCourse: "マイページに保存済み",
+    viewSavedInMypage: "マイページで見る →",
     consentTitle: "個人情報の収集・利用に関するご案内",
     consentItemsLabel: "収集項目",
     consentItems: "Googleアカウント識別子(UID)、メールアドレス、プロフィール名",
@@ -1010,6 +1030,8 @@ const zh: UiCopy = {
     loggedInAs: (name) => `已登录：${name}`,
     logoutBtn: "退出登录",
     loginGuideLink: "前往 AI 向导 →",
+    aiCourseBadge: "AI推荐",
+    courseDetailsOpen: "展开行程",
   },
   guide: {
     name: "济州神话AI向导",
@@ -1040,6 +1062,9 @@ const zh: UiCopy = {
     bmFillPrompt: "用这些收藏填入提问",
     bmCopyPrompt: "复制推荐提问",
     bmCopiedPrompt: "已复制（登录后粘贴）",
+    saveAiCourse: "保存路线到我的页面",
+    savedAiCourse: "已保存到我的页面",
+    viewSavedInMypage: "前往我的页面查看 →",
     consentTitle: "个人信息收集与使用说明",
     consentItemsLabel: "收集项目",
     consentItems: "Google 账号标识(UID)、电子邮箱、个人资料名称",
@@ -1221,6 +1246,8 @@ const es: UiCopy = {
     loggedInAs: (name) => `Sesión iniciada como ${name}`,
     logoutBtn: "Cerrar sesión",
     loginGuideLink: "Ir a Guía IA →",
+    aiCourseBadge: "Ruta IA",
+    courseDetailsOpen: "Ver itinerario",
   },
   guide: {
     name: "Guía IA de Mitos de Jeju",
@@ -1255,6 +1282,9 @@ const es: UiCopy = {
     bmFillPrompt: "Usar estas leyendas",
     bmCopyPrompt: "Copiar pregunta",
     bmCopiedPrompt: "Copiado (pega tras iniciar sesión)",
+    saveAiCourse: "Guardar ruta en Mi página",
+    savedAiCourse: "Guardado en Mi página",
+    viewSavedInMypage: "Ver en Mi página →",
     consentTitle: "Aviso de recopilación y uso de datos personales",
     consentItemsLabel: "Datos",
     consentItems: "ID de cuenta Google (UID), correo electrónico y nombre de perfil",
